@@ -11,6 +11,7 @@ use BradiApi\Domain\Invoices\Validators\AtLeastOneTagValidator;
 use BradiApi\Domain\Xml\ValueObjects\Element;
 use BradiApi\Domain\Xml\ValueObjects\ElementList;
 use Exception;
+use InvalidArgumentException;
 
 abstract class DFeElementCollection
 {
@@ -91,6 +92,36 @@ abstract class DFeElementCollection
             fn (string $xmlString, Element $source) => $xmlString . (string) $source,
             ''
         );
+    }
+
+    public function add(DFeElement $element): void
+    {
+        if ($this->exists($element)) {
+            throw new InvalidArgumentException('The same DFeElement instance is already present in this collection.');
+        }
+
+        $this->collection[] = $element;
+
+        if (! isset($this->source)) {
+            $this->source = new Element;
+            $this->source->name = (static::BASE_CLASS)::FIELD_NAME;
+        }
+
+        $sourceElement = $element->toXML();
+        if ($sourceElement !== null) {
+            $this->source->add($sourceElement);
+        }
+    }
+
+    public function exists(DFeElement $element): bool
+    {
+        foreach ($this->collection as $registeredElement) {
+            if ($registeredElement === $element) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     abstract protected function collectionValidators(): array;

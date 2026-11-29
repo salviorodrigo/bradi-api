@@ -147,6 +147,29 @@ describe('DFeElementCollection', function () {
         });
     });
 
+    describe('::add()', function () {
+        test('Should append a DFeElement instance to the collection', function () {
+            $element = new FakeDFeElement;
+            $element->value = 'first';
+
+            $this->sut->add($element);
+
+            expect($this->sut->collection)->toHaveCount(1);
+            expect($this->sut->collection[0])->toBe($element);
+            expect($this->sut->toString())->toBe('<FakeTag>first</FakeTag>');
+        });
+
+        test('Should reject the same DFeElement instance more than once', function () {
+            $element = new FakeDFeElement;
+            $element->value = 'first';
+
+            $this->sut->add($element);
+
+            expect(fn () => $this->sut->add($element))
+                ->toThrow(InvalidArgumentException::class, 'The same DFeElement instance is already present in this collection.');
+        });
+    });
+
     describe('::__toString()', function () {
         test('Should serialize every item of the collection in order', function () {
             $candidate = '<parentElement><FakeTag>first</FakeTag><WrongTag>second</WrongTag></parentElement>';
