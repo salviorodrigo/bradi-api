@@ -121,7 +121,8 @@ describe('ElementList', function () {
                 $second = new Element;
                 $second->name = 'item';
 
-                $this->sut->add(new ElementList([$first, $second]));
+                $this->sut->add($first);
+                $this->sut->add($second);
 
                 expect($this->sut->records)->toHaveCount(2);
                 expect($this->sut->records[0])->toBe($first);

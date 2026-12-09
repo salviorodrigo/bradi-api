@@ -20,16 +20,13 @@ final class ElementList
         $this->records = $records;
     }
 
-    public function add(Element|ElementList $child): void
+    public function add(Element $child): void
     {
-        $normalizedChildren = $child instanceof ElementList ? $child->records : [$child];
-        foreach ($normalizedChildren as $normalizedChild) {
-            if ($this->exists($normalizedChild)) {
-                throw new InvalidArgumentException('The same Element instance is already present in this list.');
-            }
+        if ($this->exists($child)) {
+            throw new InvalidArgumentException('The same Element instance is already present in this list.');
         }
 
-        $this->records = array_merge($this->records, $normalizedChildren);
+        $this->records[] = $child;
     }
 
     /** @param  array<string>  $names */

@@ -135,7 +135,7 @@ describe('Element', function () {
             });
 
             test('Should store an Attribute in the attributes list', function () {
-                $attribute = new Attribute('id', '42', 'root');
+                $attribute = new Attribute('id', '42');
 
                 $this->sut->add($attribute);
 
@@ -164,7 +164,8 @@ describe('Element', function () {
                 $second->name = 'item';
                 $second->value = '2';
 
-                $this->sut->add(new ElementList([$first, $second]));
+                $this->sut->add($first);
+                $this->sut->add($second);
 
                 expect($this->sut->children->records)->toHaveCount(2);
                 expect($this->sut->children->records[0])->toBe($first);
@@ -172,9 +173,9 @@ describe('Element', function () {
             });
 
             test('Should throw when an attribute name already exists', function () {
-                $this->sut->add(new Attribute('id', '42', 'root'));
+                $this->sut->add(new Attribute('id', '42'));
 
-                expect(fn () => $this->sut->add(new Attribute('id', '43', 'root')))
+                expect(fn () => $this->sut->add(new Attribute('id', '43')))
                     ->toThrow(InvalidArgumentException::class, "Attribute with name 'id' already exists.");
             });
 
@@ -197,7 +198,7 @@ describe('Element', function () {
             });
 
             test('Should remove an Attribute', function () {
-                $attribute = new Attribute('id', '42', 'root');
+                $attribute = new Attribute('id', '42');
                 $this->sut->add($attribute);
 
                 $this->sut->remove($attribute);
@@ -233,10 +234,10 @@ describe('Element', function () {
             });
 
             test('Should do nothing when the Attribute is absent', function () {
-                $attribute = new Attribute('id', '42', 'root');
+                $attribute = new Attribute('id', '42');
                 $this->sut->add($attribute);
 
-                $this->sut->remove(new Attribute('status', 'ok', 'root'));
+                $this->sut->remove(new Attribute('status', 'ok'));
 
                 expect($this->sut->attributes->records)->toHaveCount(1);
                 expect($this->sut->attributes->records[0])->toBe($attribute);
@@ -281,10 +282,10 @@ describe('Element', function () {
             });
 
             test('Should swap an Attribute for another', function () {
-                $oldAttribute = new Attribute('id', '42', 'root');
+                $oldAttribute = new Attribute('id', '42');
                 $this->sut->add($oldAttribute);
 
-                $this->sut->replace($oldAttribute, new Attribute('id', '43', 'root'));
+                $this->sut->replace($oldAttribute, new Attribute('id', '43'));
 
                 expect($this->sut->attributes->records)->toHaveCount(1);
                 expect($this->sut->id?->value)->toBe('43');
@@ -295,12 +296,12 @@ describe('Element', function () {
                 $child->name = 'item';
                 $this->sut->add($child);
 
-                expect(fn () => $this->sut->replace($child, new Attribute('id', '42', 'root')))
+                expect(fn () => $this->sut->replace($child, new Attribute('id', '42')))
                     ->toThrow(InvalidArgumentException::class, 'Cannot replace an Element with an Attribute or vice versa.');
             });
 
             test('Should throw when replacing an Attribute with an Element', function () {
-                $attribute = new Attribute('id', '42', 'root');
+                $attribute = new Attribute('id', '42');
                 $this->sut->add($attribute);
 
                 $child = new Element;
@@ -316,8 +317,8 @@ describe('Element', function () {
                 /** @var TestCase $this */
                 $this->sut = new Element;
                 $this->sut->name = 'root';
-                $this->sut->add(new Attribute('type', 'A', 'root'));
-                $this->sut->add(new Attribute('id', '42', 'root'));
+                $this->sut->add(new Attribute('type', 'A'));
+                $this->sut->add(new Attribute('id', '42'));
                 foreach (['third', 'first', 'second'] as $name) {
                     $child = new Element;
                     $child->name = $name;
@@ -362,7 +363,7 @@ describe('Element', function () {
                 /** @var TestCase $this */
                 $this->sut = new Element;
                 $this->sut->name = 'root';
-                $this->sut->add(new Attribute('id', '42', 'root'));
+                $this->sut->add(new Attribute('id', '42'));
 
                 $child = new Element;
                 $child->name = 'item';
@@ -463,7 +464,7 @@ describe('Element', function () {
                 $this->sut = new Element;
                 $this->sut->name = 'root';
 
-                $this->sut->add(new Attribute('id', '42', 'root'));
+                $this->sut->add(new Attribute('id', '42'));
 
                 $singleChild = new Element;
                 $singleChild->name = 'single';
@@ -522,14 +523,14 @@ describe('Element', function () {
                 });
 
                 test('Should return an auto-close tag with attribute when there is no value and no children', function () {
-                    $this->sut->add(new Attribute('id', '1', 'tag'));
+                    $this->sut->add(new Attribute('id', '1'));
 
                     expect((string) $this->sut)->toBe('<tag id="1"/>');
                 });
 
                 test('Should return an auto-close tag with multiple attributes', function () {
-                    $this->sut->add(new Attribute('id', '1', 'tag'));
-                    $this->sut->add(new Attribute('status', 'active', 'tag'));
+                    $this->sut->add(new Attribute('id', '1'));
+                    $this->sut->add(new Attribute('status', 'active'));
 
                     expect((string) $this->sut)->toBe('<tag id="1" status="active"/>');
                 });
@@ -544,15 +545,15 @@ describe('Element', function () {
 
                 test('Should return the tag with value and attribute', function () {
                     $this->sut->value = 'content';
-                    $this->sut->add(new Attribute('id', '1', 'tag'));
+                    $this->sut->add(new Attribute('id', '1'));
 
                     expect((string) $this->sut)->toBe('<tag id="1">content</tag>');
                 });
 
                 test('Should return the tag with value and multiple attributes', function () {
                     $this->sut->value = 'content';
-                    $this->sut->add(new Attribute('id', '1', 'tag'));
-                    $this->sut->add(new Attribute('type', 'A', 'tag'));
+                    $this->sut->add(new Attribute('id', '1'));
+                    $this->sut->add(new Attribute('type', 'A'));
 
                     expect((string) $this->sut)->toBe('<tag id="1" type="A">content</tag>');
                 });
@@ -636,7 +637,7 @@ describe('Element', function () {
                 });
 
                 test('Should not escape double quotes in attribute value', function () {
-                    $this->sut->add(new Attribute('ref', 'say "hi"', 'tag'));
+                    $this->sut->add(new Attribute('ref', 'say "hi"'));
 
                     expect((string) $this->sut)->toBe('<tag ref="say "hi""/>');
                 });

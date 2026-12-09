@@ -23,7 +23,7 @@ class Element
         $this->children = new ElementList;
     }
 
-    public function add(Attribute|Element|ElementList $child): void
+    public function add(Attribute|Element $child): void
     {
         match ($child::class) {
             Attribute::class => $this->attributes->add($child),
