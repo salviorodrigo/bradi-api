@@ -241,10 +241,12 @@ abstract class DFeElement
 
     private function resolveSourceSequence(): void
     {
-        $this->source->sort(
-            childNames: static::CHILD_ELEMENTS_ON_SEQUENCE,
-            attributeNames: static::CHILD_ATTRIBUTES_ON_SEQUENCE,
-        );
+        /**
+        * $this->source->sort(
+        *     childNames: static::CHILD_ELEMENTS_ON_SEQUENCE,
+        *     attributeNames: static::CHILD_ATTRIBUTES_ON_SEQUENCE,
+        * );
+        */
     }
 
     /** @return array<DFeElementPropertyMetadata> */

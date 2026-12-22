@@ -8,17 +8,8 @@ use InvalidArgumentException;
 
 final class ElementList
 {
-    /** @param  array<Element>  $records */
-    public array $records;
-
-    public function __construct(array $records = [])
-    {
-        if (! array_all($records, fn ($record) => $record instanceof Element)) {
-            throw new InvalidArgumentException('All records must be instances of ' . Element::class . '.');
-        }
-
-        $this->records = $records;
-    }
+    /** @param  array<string, array<Element>>  $records[elementName => Element[]] */
+    public array $records = [];
 
     public function add(Element $child): void
     {
@@ -26,39 +17,31 @@ final class ElementList
             throw new InvalidArgumentException('The same Element instance is already present in this list.');
         }
 
-        $this->records[] = $child;
-    }
-
-    /** @param  array<string>  $names */
-    public function sortByNames(array $names): void
-    {
-        if ($names === []) {
-            return;
-        }
-
-        if (! array_all($names, fn ($name) => is_string($name) && $name !== '')) {
-            throw new InvalidArgumentException('All sequence names must be non-empty strings.');
-        }
-
-        $positionByName = array_flip(array_values(array_unique($names)));
-        usort(
-            $this->records,
-            fn (Element $first, Element $second) => ($positionByName[$first->name] ?? PHP_INT_MAX)
-                <=> ($positionByName[$second->name] ?? PHP_INT_MAX)
-        );
+        $this->records[$child->name][] = $child;
     }
 
     public function indexOf(Element $element): ?int
     {
-        return array_find_key($this->records, fn (Element $record) => $record === $element);
+        if (! array_key_exists($element->name, $this->records)) {
+            return null;
+        }
+
+        return array_find_key($this->records[$element->name], fn (Element $record) => $record == $element);
     }
 
     public function remove(Element $element): void
     {
         if ($this->exists($element)) {
-            unset($this->records[$this->indexOf($element)]);
-            $this->records = array_values($this->records);
+            unset($this->records[$element->name][$this->indexOf($element)]);
         }
+
+        if (empty($this->records[$element->name])) {
+            unset($this->records[$element->name]);
+
+            return;
+        }
+
+        $this->records[$element->name] = array_values($this->records[$element->name]);
     }
 
     public function exists(Element $element): bool
@@ -66,13 +49,26 @@ final class ElementList
         return $this->indexOf($element) !== null;
     }
 
-    public function __get(string $name): ElementList|Element|null
+    /** @return array<Element>|Element|null */
+    public function __get(string $name): array|Element|null
     {
-        $elements = array_filter($this->records, fn (Element $element) => $element->name === $name);
+        $elements = $this->records[$name] ?? [];
         if (count($elements) > 1) {
-            return new ElementList($elements);
+            return $elements;
         }
 
-        return array_first($elements) ?? null;
+        return array_first($elements);
+    }
+
+    public function __toString(): string
+    {
+        $xmlString = '';
+        foreach ($this->records as $elements) {
+            foreach ($elements as $element) {
+                $xmlString .= (string) $element;
+            }
+        }
+
+        return $xmlString;
     }
 }

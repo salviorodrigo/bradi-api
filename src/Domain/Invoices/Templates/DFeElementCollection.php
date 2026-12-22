@@ -9,7 +9,6 @@ use BradiApi\Domain\Common\Services\ValidationService;
 use BradiApi\Domain\Common\ValueObjects\Result;
 use BradiApi\Domain\Invoices\Validators\AtLeastOneTagValidator;
 use BradiApi\Domain\Xml\ValueObjects\Element;
-use BradiApi\Domain\Xml\ValueObjects\ElementList;
 use Exception;
 use InvalidArgumentException;
 
@@ -24,13 +23,7 @@ abstract class DFeElementCollection
     /** @var array<Element> */
     private array $sourceCollection {
         get {
-            $elementOrElementList = $this->source->{(static::BASE_CLASS)::FIELD_NAME};
-
-            return match (get_class($elementOrElementList)) {
-                ElementList::class => $elementOrElementList->records,
-                Element::class => [$elementOrElementList],
-                default => throw new Exception('Unexpected element child type.'),
-            };
+            return $this->source->children->records[(static::BASE_CLASS)::FIELD_NAME];
         }
     }
 
@@ -147,13 +140,7 @@ abstract class DFeElementCollection
 
     private function filterElements(Element $parentElement): array
     {
-        $elementOrElementList = $parentElement->{(static::BASE_CLASS)::FIELD_NAME};
-
-        return match (get_class($elementOrElementList)) {
-            ElementList::class => $elementOrElementList->records,
-            Element::class => [$elementOrElementList],
-            default => throw new Exception('Unexpected element child type.'),
-        };
+        return $parentElement->children->records[(static::BASE_CLASS)::FIELD_NAME];
     }
 
     final public function __toString(): string

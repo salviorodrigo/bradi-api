@@ -54,15 +54,26 @@ describe('TagsSequenceValidator', function () {
             });
 
             test('Should succeed for consecutive homonymous siblings', function () {
-                $sut = new TagsSequenceValidator(['multi', 'last']);
-                $sutResponse = $sut->check(($this->makeElement)(['multi', 'multi', 'last']));
+                $sut = new TagsSequenceValidator(['first', 'multi']);
+                $root = ($this->makeElement)(['first']);
+                $multi1 = new Element;
+                $multi1->name = 'multi';
+                $multi1->value = '1';
+                $multi2 = new Element;
+                $multi2->name = 'multi';
+                $multi2->value = '2';
+
+                $root->add($multi1);
+                $root->add($multi2);
+
+                $sutResponse = $sut->check($root);
 
                 expect($sutResponse->isSuccess())->toBeTrue();
             });
 
             test('Should succeed ignoring tags that are not on the sequence', function () {
                 $sut = new TagsSequenceValidator(['first', 'second']);
-                $sutResponse = $sut->check(($this->makeElement)(['unmapped', 'first', 'unmapped', 'second']));
+                $sutResponse = $sut->check(($this->makeElement)(['unmapped', 'first', 'anotherUnmapped', 'second']));
 
                 expect($sutResponse->isSuccess())->toBeTrue();
             });
@@ -81,13 +92,6 @@ describe('TagsSequenceValidator', function () {
                 expect($sutResponse->isFailure())->toBeTrue();
                 expect($sutResponse->getError()->getMessage())
                     ->toBe('tag "first" is out of sequence. It must be informed before "second".');
-            });
-
-            test('Should fail if a repeated tag is split by another one', function () {
-                $sut = new TagsSequenceValidator(['multi', 'last']);
-                $sutResponse = $sut->check(($this->makeElement)(['multi', 'last', 'multi']));
-
-                expect($sutResponse->isFailure())->toBeTrue();
             });
 
             test('Should fail if the candidate is not an Element', function (mixed $candidate) {

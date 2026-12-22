@@ -40,59 +40,26 @@ describe('ElementList', function () {
                 $first = new Element;
                 $first->name = 'item';
                 $second = new Element;
-                $second->name = 'item';
+                $second->name = 'anotherItem';
 
                 $sut = new ElementList;
                 $sut->add($first);
                 $sut->add($second);
 
-                expect(array_keys($sut->records))->toBe([0, 1]);
-                expect($sut->records)->each->toBeInstanceOf(Element::class);
+                expect(array_keys($sut->records))->toBe(['item', 'anotherItem']);
+                expect($sut->records['item'][0])->toBeInstanceOf(Element::class);
+                expect($sut->records['anotherItem'][0])->toBeInstanceOf(Element::class);
             });
         });
     });
 
     describe('methods', function () {
-        describe('__construct()', function () {
-            test('Should accept empty records by default', function () {
-                $sut = new ElementList;
-
-                expect($sut->records)->toBe([]);
-            });
-
-            test('Should default the records parameter to an empty array', function () {
-                $reflection = new ReflectionClass(ElementList::class);
-                $sut = $reflection->getConstructor()->getParameters()[0];
-
-                expect($sut->isOptional())->toBeTrue();
-                expect($sut->getDefaultValue())->toBe([]);
-            });
-
-            test('Should accept a list of elements', function () {
-                $first = new Element;
-                $first->name = 'first';
-                $second = new Element;
-                $second->name = 'second';
-
-                $sut = new ElementList([$first, $second]);
-
-                expect($sut->records)->toHaveCount(2);
-                expect($sut->records[0])->toBe($first);
-                expect($sut->records[1])->toBe($second);
-            });
-
-            test('Should throw when any record is not an element', function () {
-                expect(fn () => new ElementList([new stdClass]))
-                    ->toThrow(InvalidArgumentException::class, 'All records must be instances of BradiApi\\Domain\\Xml\\ValueObjects\\Element.');
-            });
+        beforeEach(function () {
+            /** @var TestCase $this */
+            $this->sut = new ElementList;
         });
 
         describe('add()', function () {
-            beforeEach(function () {
-                /** @var TestCase $this */
-                $this->sut = new ElementList;
-            });
-
             test('Should store the element in records', function () {
                 $child = new Element;
                 $child->name = 'item';
@@ -101,7 +68,8 @@ describe('ElementList', function () {
                 $this->sut->add($child);
 
                 expect($this->sut->records)->toHaveCount(1);
-                expect($this->sut->records[0])->toBe($child);
+                expect($this->sut->records['item'])->toHaveCount(1);
+                expect($this->sut->records['item'][0])->toBe($child);
             });
 
             test('Should append elements in insertion order', function () {
@@ -111,22 +79,8 @@ describe('ElementList', function () {
                     $this->sut->add($child);
                 }
 
-                expect(array_map(fn (Element $element) => $element->name, $this->sut->records))
+                expect(array_keys($this->sut->records))
                     ->toBe(['first', 'second', 'third']);
-            });
-
-            test('Should store every element of an ElementList', function () {
-                $first = new Element;
-                $first->name = 'item';
-                $second = new Element;
-                $second->name = 'item';
-
-                $this->sut->add($first);
-                $this->sut->add($second);
-
-                expect($this->sut->records)->toHaveCount(2);
-                expect($this->sut->records[0])->toBe($first);
-                expect($this->sut->records[1])->toBe($second);
             });
 
             test('Should throw when trying to add the same element instance twice', function () {
@@ -140,7 +94,7 @@ describe('ElementList', function () {
                     ->toThrow(InvalidArgumentException::class, 'The same Element instance is already present in this list.');
             });
 
-            test('Should accept structurally identical elements from distinct instances', function () {
+            test('Should not accept structurally identical elements from distinct instances', function () {
                 $child = new Element;
                 $child->name = 'item';
                 $child->value = 'a';
@@ -150,36 +104,39 @@ describe('ElementList', function () {
                 $sameValueChild->value = 'a';
 
                 $this->sut->add($child);
-                $this->sut->add($sameValueChild);
 
-                expect($this->sut->records)->toHaveCount(2);
+                expect(fn () => $this->sut->add($sameValueChild))
+                    ->toThrow(InvalidArgumentException::class, 'The same Element instance is already present in this list.');
             });
         });
 
-        // Diferente do AttributeList, que casa por nome, aqui a busca e por identidade de instancia:
-        // o XML permite tags irmas homonimas, entao o nome nao identifica o registro.
         describe('indexOf()', function () {
             test('Should return the position of an element by identity', function () {
                 $first = new Element;
                 $first->name = 'item';
                 $second = new Element;
-                $second->name = 'item';
+                $second->name = 'anotherItem';
+                $third = new Element;
+                $third->name = 'anotherItem';
+                $third->value = 'value';
 
-                $sut = new ElementList([$first, $second]);
+                $this->sut->add($first);
+                $this->sut->add($second);
+                $this->sut->add($third);
 
-                expect($sut->indexOf($second))->toBe(1);
+                expect($this->sut->indexOf($first))->toBe(0);
+                expect($this->sut->indexOf($second))->toBe(0);
+                expect($this->sut->indexOf($third))->toBe(1);
             });
 
             test('Should return null when the element is absent', function () {
                 $absent = new Element;
                 $absent->name = 'item';
 
-                $sut = new ElementList;
-
-                expect($sut->indexOf($absent))->toBeNull();
+                expect($this->sut->indexOf($absent))->toBeNull();
             });
 
-            test('Should not match a structurally identical element from another instance', function () {
+            test('Should match a structurally identical element from another instance', function () {
                 $child = new Element;
                 $child->name = 'item';
                 $child->value = 'a';
@@ -188,32 +145,34 @@ describe('ElementList', function () {
                 $twin->name = 'item';
                 $twin->value = 'a';
 
-                $sut = new ElementList([$child]);
+                $this->sut->add($child);
 
-                expect($sut->indexOf($twin))->toBeNull();
+                expect($this->sut->indexOf($twin))->toBe(0);
             });
         });
 
         describe('exists()', function () {
-            beforeEach(function () {
-                /** @var TestCase $this */
+            test('Should return true when the element instance is present', function () {
                 $child = new Element;
                 $child->name = 'item';
                 $child->value = 'a';
 
-                $this->sut = new ElementList([$child]);
+                $this->sut->add($child);
+                expect($this->sut->exists($child))->toBeTrue();
             });
 
-            test('Should return true when the element instance is present', function () {
-                expect($this->sut->exists($this->sut->records[0]))->toBeTrue();
-            });
+            test('Should return true for a structurally identical element from another instance', function () {
+                $child = new Element;
+                $child->name = 'item';
+                $child->value = 'a';
 
-            test('Should return false for a structurally identical element from another instance', function () {
                 $twin = new Element;
                 $twin->name = 'item';
                 $twin->value = 'a';
 
-                expect($this->sut->exists($twin))->toBeFalse();
+                $this->sut->add($child);
+
+                expect($this->sut->exists($twin))->toBeTrue();
             });
 
             test('Should return false when the list is empty', function () {
@@ -222,6 +181,18 @@ describe('ElementList', function () {
 
                 expect((new ElementList)->exists($absent))->toBeFalse();
             });
+
+            test('Should return false when element is absent in populated list', function () {
+                $child = new Element;
+                $child->name = 'item';
+
+                $absent = new Element;
+                $absent->name = 'anotherItem';
+
+                $this->sut->add($child);
+
+                expect($this->sut->exists($absent))->toBeFalse();
+            });
         });
 
         describe('remove()', function () {
@@ -229,13 +200,13 @@ describe('ElementList', function () {
                 $child = new Element;
                 $child->name = 'item';
 
-                $sut = new ElementList([$child]);
-                $sut->remove($child);
+                $this->sut->add($child);
+                $this->sut->remove($child);
 
-                expect($sut->records)->toBe([]);
+                expect($this->sut->records)->toBe([]);
             });
 
-            test('Should keep records as a packed list', function () {
+            test('Should keep same order list when removing an single element', function () {
                 $first = new Element;
                 $first->name = 'first';
                 $second = new Element;
@@ -243,133 +214,50 @@ describe('ElementList', function () {
                 $third = new Element;
                 $third->name = 'third';
 
-                $sut = new ElementList([$first, $second, $third]);
-                $sut->remove($second);
+                $this->sut->add($first);
+                $this->sut->add($second);
+                $this->sut->add($third);
+                $this->sut->remove($second);
 
-                expect(array_keys($sut->records))->toBe([0, 1]);
-                expect(array_map(fn (Element $element) => $element->name, $sut->records))
-                    ->toBe(['first', 'third']);
+                expect(array_keys($this->sut->records))->toBe(['first', 'third']);
+                expect($this->sut->records['first'])->toBe([$first]);
+                expect($this->sut->records['third'])->toBe([$third]);
+            });
+
+            test('Should keep same order list when removing one of multiple element', function () {
+                $first = new Element;
+                $first->name = 'first';
+                $second = new Element;
+                $second->name = 'second';
+                $third = new Element;
+                $third->name = 'mutiple';
+                $third->value = 'value';
+                $fourth = new Element;
+                $fourth->name = 'mutiple';
+                $fourth->value = 'anotherValue';
+
+                $this->sut->add($first);
+                $this->sut->add($second);
+                $this->sut->add($third);
+                $this->sut->add($fourth);
+                $this->sut->remove($third);
+
+                expect(array_keys($this->sut->records))->toBe(['first', 'second', 'mutiple']);
+                expect($this->sut->records['mutiple'])->toBe([$fourth]);
             });
 
             test('Should do nothing when the element is absent', function () {
                 $child = new Element;
                 $child->name = 'item';
 
-                $twin = new Element;
-                $twin->name = 'item';
+                $absent = new Element;
+                $absent->name = 'anotherItem';
 
-                $sut = new ElementList([$child]);
-                $sut->remove($twin);
+                $this->sut->add($child);
+                $this->sut->remove($absent);
 
-                expect($sut->records)->toHaveCount(1);
-                expect($sut->records[0])->toBe($child);
-            });
-        });
-
-        describe('sortByNames()', function () {
-            beforeEach(function () {
-                /** @var TestCase $this */
-                $this->makeElement = function (string $name, ?string $value = null): Element {
-                    $element = new Element;
-                    $element->name = $name;
-                    $element->value = $value;
-
-                    return $element;
-                };
-            });
-
-            test('Should reorder records following the given sequence', function () {
-                $sut = new ElementList([
-                    ($this->makeElement)('third'),
-                    ($this->makeElement)('first'),
-                    ($this->makeElement)('second'),
-                ]);
-
-                $sut->sortByNames(['first', 'second', 'third']);
-
-                expect(array_map(fn (Element $element) => $element->name, $sut->records))
-                    ->toBe(['first', 'second', 'third']);
-            });
-
-            test('Should push names absent from the sequence to the end keeping their relative order', function () {
-                $sut = new ElementList([
-                    ($this->makeElement)('unmapped'),
-                    ($this->makeElement)('first'),
-                    ($this->makeElement)('alsoUnmapped'),
-                ]);
-
-                $sut->sortByNames(['first']);
-
-                expect(array_map(fn (Element $element) => $element->name, $sut->records))
-                    ->toBe(['first', 'unmapped', 'alsoUnmapped']);
-            });
-
-            test('Should preserve the relative order of homonymous siblings', function () {
-                $sut = new ElementList([
-                    ($this->makeElement)('multi', 'a'),
-                    ($this->makeElement)('single'),
-                    ($this->makeElement)('multi', 'b'),
-                ]);
-
-                $sut->sortByNames(['multi', 'single']);
-
-                expect(array_map(fn (Element $element) => $element->value, $sut->records))
-                    ->toBe(['a', 'b', null]);
-            });
-
-            test('Should ignore sequence names with no matching element', function () {
-                $sut = new ElementList([
-                    ($this->makeElement)('second'),
-                    ($this->makeElement)('first'),
-                ]);
-
-                $sut->sortByNames(['absent', 'first', 'second']);
-
-                expect(array_map(fn (Element $element) => $element->name, $sut->records))
-                    ->toBe(['first', 'second']);
-            });
-
-            test('Should keep records as a packed list', function () {
-                $sut = new ElementList([
-                    ($this->makeElement)('third'),
-                    ($this->makeElement)('first'),
-                    ($this->makeElement)('second'),
-                ]);
-
-                $sut->sortByNames(['first', 'second', 'third']);
-
-                expect(array_keys($sut->records))->toBe([0, 1, 2]);
-            });
-
-            test('Should preserve the element instances', function () {
-                $first = ($this->makeElement)('first');
-                $sut = new ElementList([($this->makeElement)('second'), $first]);
-
-                $sut->sortByNames(['first', 'second']);
-
-                expect($sut->records[0])->toBe($first);
-            });
-
-            test('Should do nothing when the sequence is empty', function () {
-                $sut = new ElementList([
-                    ($this->makeElement)('third'),
-                    ($this->makeElement)('first'),
-                ]);
-
-                $sut->sortByNames([]);
-
-                expect(array_map(fn (Element $element) => $element->name, $sut->records))
-                    ->toBe(['third', 'first']);
-            });
-
-            test('Should throw when any sequence name is not a non-empty string', function () {
-                $sut = new ElementList([($this->makeElement)('first')]);
-
-                expect(fn () => $sut->sortByNames(['first', 10]))
-                    ->toThrow(InvalidArgumentException::class, 'All sequence names must be non-empty strings.');
-
-                expect(fn () => $sut->sortByNames(['first', '']))
-                    ->toThrow(InvalidArgumentException::class, 'All sequence names must be non-empty strings.');
+                expect($this->sut->records)->toHaveCount(1);
+                expect($this->sut->records['item'])->toBe([$child]);
             });
         });
 
@@ -387,8 +275,9 @@ describe('ElementList', function () {
                 $multiB->name = 'multi';
                 $multiB->value = 'b';
 
-                /** @var TestCase $this */
-                $this->sut = new ElementList([$single, $multiA, $multiB]);
+                $this->sut->add($single);
+                $this->sut->add($multiA);
+                $this->sut->add($multiB);
             });
 
             test('Should return a single element when only one record matches', function () {
@@ -398,19 +287,45 @@ describe('ElementList', function () {
                 expect($result?->value)->toBe('one');
             });
 
-            test('Should return an element list when multiple records match', function () {
+            test('Should return an array with multiple elements when multiple records match', function () {
                 $result = $this->sut->multi;
 
-                expect($result)->toBeInstanceOf(ElementList::class);
-                expect($result->records)->toHaveCount(2);
+                expect($result)->toBeArray();
+                expect($result)->toHaveCount(2);
                 expect(array_values(array_map(
                     fn (Element $element) => $element->value,
-                    $result->records
+                    $result
                 )))->toBe(['a', 'b']);
             });
 
             test('Should return null when no element matches by name', function () {
                 expect($this->sut->unknown)->toBeNull();
+            });
+        });
+
+        describe('__toString()', function () {
+            test('Should return an empty string when there are no records', function () {
+                $sut = new ElementList([]);
+                expect((string) $sut)->toBe('');
+            });
+
+            test('Should return the concatenated string of all elements', function () {
+                $first = new Element;
+                $first->name = 'first';
+
+                $second = new Element;
+                $second->name = 'second';
+                $second->value = 'value';
+
+                $third = new Element;
+                $third->name = 'second';
+                $third->value = 'anotherValue';
+
+                $sut = new ElementList;
+                $sut->add($first);
+                $sut->add($second);
+                $sut->add($third);
+                expect((string) $sut)->toBe('<first/><second>value</second><second>anotherValue</second>');
             });
         });
     });

@@ -28,8 +28,8 @@ final class TagsSequenceValidator implements Validator
         $positionByTagName = array_flip(array_values(array_unique($this->tagsNameOnSequence)));
         $previousTagName = null;
         $previousPosition = -1;
-        foreach ($candidate->children->records as $child) {
-            $position = $positionByTagName[$child->name] ?? null;
+        foreach (array_keys($candidate->children->records) as $childName) {
+            $position = $positionByTagName[$childName] ?? null;
             if ($position === null) {
                 continue;
             }
@@ -37,12 +37,12 @@ final class TagsSequenceValidator implements Validator
             if ($position < $previousPosition) {
                 return Result::makeFailure(new InvalidArgumentException(sprintf(
                     'tag "%s" is out of sequence. It must be informed before "%s".',
-                    $child->name,
+                    $childName,
                     $previousTagName
                 )));
             }
 
-            $previousTagName = $child->name;
+            $previousTagName = $childName;
             $previousPosition = $position;
         }
 

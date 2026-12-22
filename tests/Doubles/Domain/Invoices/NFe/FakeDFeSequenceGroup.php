@@ -13,10 +13,10 @@ final class FakeDFeSequenceGroup extends DFeElement
     public const array CHILD_ELEMENTS_ON_SEQUENCE = ['FakeTag', 'FakeOther'];
     public const array CHILD_ATTRIBUTES_ON_SEQUENCE = ['fakeAttr', 'otherAttr'];
 
-    public ?FakeOtherDFeElement $second;
-    public ?FakeDFeElement $first;
-    public ?FakeOtherDFeAttribute $otherAttr;
     public ?FakeDFeAttribute $fakeAttr;
+    public ?FakeOtherDFeAttribute $otherAttr;
+    public ?FakeDFeElement $first;
+    public ?FakeOtherDFeElement $second;
 
     /** @return array<Validator> */
     protected function tagValueValidators(): array

@@ -27,7 +27,8 @@ class Element
     {
         match ($child::class) {
             Attribute::class => $this->attributes->add($child),
-            default => $this->children->add($child),
+            Element::class => $this->children->add($child),
+            default => throw new InvalidArgumentException('Unknown child type.'),
         };
     }
 
@@ -35,7 +36,8 @@ class Element
     {
         match ($target::class) {
             Attribute::class => $this->attributes->remove($target),
-            default => $this->children->remove($target),
+            Element::class => $this->children->remove($target),
+            default => throw new InvalidArgumentException('Unknown child type.'),
         };
     }
 
@@ -47,16 +49,6 @@ class Element
 
         $this->remove($oldChild);
         $this->add($newChild);
-    }
-
-    /**
-     * @param  array<string>  $childNames
-     * @param  array<string>  $attributeNames
-     */
-    public function sort(array $childNames = [], array $attributeNames = []): void
-    {
-        $this->children->sortByNames($childNames);
-        $this->attributes->sortByNames($attributeNames);
     }
 
     public function isSet(string $childName): bool
@@ -86,7 +78,7 @@ class Element
         return Result::makeSuccess($this);
     }
 
-    public function __get(string $name): Attribute|ElementList|Element|null
+    public function __get(string $name): array|Attribute|Element|null
     {
         return $this->attributes->$name ?? $this->children->$name;
     }
@@ -107,10 +99,7 @@ class Element
 
         $xmlString .= '>';
         $xmlString .= $this->value ?? '';
-        foreach ($this->children->records as $target) {
-            $xmlString .= (string) $target;
-        }
-
+        $xmlString .= (string) $this->children;
         $xmlString .= '</' . $this->name . '>';
 
         return $xmlString;
