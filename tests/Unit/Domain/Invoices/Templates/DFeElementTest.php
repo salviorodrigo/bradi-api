@@ -8,8 +8,12 @@ use BradiApi\Domain\Xml\ValueObjects\Element;
 use BradiApi\Tests\Doubles\Domain\Invoices\NFe\FakeDFeAttribute;
 use BradiApi\Tests\Doubles\Domain\Invoices\NFe\FakeDFeElement;
 use BradiApi\Tests\Doubles\Domain\Invoices\NFe\FakeDFeElementWithEmptyFieldName;
+use BradiApi\Tests\Doubles\Domain\Invoices\NFe\FakeDFeElementWithFailingAttributesValidator;
+use BradiApi\Tests\Doubles\Domain\Invoices\NFe\FakeDFeElementWithFailingElementsValidator;
+use BradiApi\Tests\Doubles\Domain\Invoices\NFe\FakeDFeElementWithFailingValueValidator;
 use BradiApi\Tests\Doubles\Domain\Invoices\NFe\FakeDFeElementWithoutFieldName;
 use BradiApi\Tests\Doubles\Domain\Invoices\NFe\FakeDFeGroupWithAttribute;
+use BradiApi\Tests\Doubles\Domain\Invoices\NFe\FakeDFeGroupWithFailingChild;
 use BradiApi\Tests\Doubles\Domain\Invoices\NFe\FakeDFeSequenceGroup;
 use BradiApi\Tests\Doubles\Domain\Invoices\NFe\FakeOtherDFeAttribute;
 use BradiApi\Tests\Doubles\Domain\Invoices\NFe\FakeOtherDFeElement;
@@ -171,6 +175,46 @@ describe('DFeElement', function () {
                 expect($parsingResponse->isSuccess())->toBeTrue();
                 expect($sut->fakeAttr->value)->toBe('ABC123');
                 expect($sut->fakeChild->value)->toBe('childValue');
+            });
+
+            test('Should return a failure Result when tag value validators fail', function () {
+                $element = new Element;
+                $element->parse('<FailingTag>hello</FailingTag>');
+
+                $parsingResponse = (new FakeDFeElementWithFailingValueValidator)->parse($element);
+
+                expect($parsingResponse)->toBeInstanceOf(Result::class)
+                    ->and($parsingResponse->isFailure())->toBeTrue();
+            });
+
+            test('Should return a failure Result when tag attributes validators fail', function () {
+                $element = new Element;
+                $element->parse('<AttrFailTag>hello</AttrFailTag>');
+
+                $parsingResponse = (new FakeDFeElementWithFailingAttributesValidator)->parse($element);
+
+                expect($parsingResponse)->toBeInstanceOf(Result::class)
+                    ->and($parsingResponse->isFailure())->toBeTrue();
+            });
+
+            test('Should return a failure Result when tag elements validators fail', function () {
+                $element = new Element;
+                $element->parse('<ElementsFailTag>hello</ElementsFailTag>');
+
+                $parsingResponse = (new FakeDFeElementWithFailingElementsValidator)->parse($element);
+
+                expect($parsingResponse)->toBeInstanceOf(Result::class)
+                    ->and($parsingResponse->isFailure())->toBeTrue();
+            });
+
+            test('Should return a failure Result when child parsing fails during hydration', function () {
+                $element = new Element;
+                $element->parse('<FailGroup><FailingTag>hello</FailingTag></FailGroup>');
+
+                $parsingResponse = (new FakeDFeGroupWithFailingChild)->parse($element);
+
+                expect($parsingResponse)->toBeInstanceOf(Result::class)
+                    ->and($parsingResponse->isFailure())->toBeTrue();
             });
         });
 
