@@ -11,6 +11,7 @@ use BradiApi\Domain\Invoices\Validators\AtLeastOneTagValidator;
 use BradiApi\Domain\Xml\ValueObjects\Element;
 use Exception;
 use InvalidArgumentException;
+use RuntimeException;
 
 abstract class DFeElementCollection
 {
@@ -95,6 +96,8 @@ abstract class DFeElementCollection
             return;
         }
 
+        $this->sortCollection();
+
         if (! isset($this->source)) {
             $this->source = new Element;
             $this->source->name = (static::BASE_CLASS)::FIELD_NAME;
@@ -148,6 +151,11 @@ abstract class DFeElementCollection
 
     abstract protected function collectionValidators(): array;
 
+    protected function collectionSortingRule(): ?callable
+    {
+        return null;
+    }
+
     /** @return Result<null|ApiError> */
     final protected function validateRootTag(Element $parentElement): Result
     {
@@ -175,6 +183,26 @@ abstract class DFeElementCollection
 
         return [$parentElement->{(static::BASE_CLASS)::FIELD_NAME}];
 
+    }
+
+    private function sortCollection(): void
+    {
+        $sortRule = $this->collectionSortingRule();
+        if ($sortRule === null) {
+            return;
+        }
+
+        $sortedCollection = $sortRule($this->collection);
+        foreach ($sortedCollection as $item) {
+            if (! $item instanceof DFeElement) {
+                throw new RuntimeException(sprintf(
+                    'Collection sorting rule for "%s" must return only DFeElement instances.',
+                    static::class
+                ));
+            }
+        }
+
+        $this->collection = $sortedCollection;
     }
 
     final public function __toString(): string
