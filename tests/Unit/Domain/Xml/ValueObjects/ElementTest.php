@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 use BradiApi\Domain\Common\ValueObjects\Result;
 use BradiApi\Domain\Xml\ValueObjects\Attribute;
-use BradiApi\Domain\Xml\ValueObjects\AttributeList;
+use BradiApi\Domain\Xml\ValueObjects\Collection;
 use BradiApi\Domain\Xml\ValueObjects\Element;
-use BradiApi\Domain\Xml\ValueObjects\ElementList;
 use BradiApi\Infra\Parses\XmlStringIterator;
 use BradiApi\Tests\Doubles\Domain\Xml\FakeXmlIterator;
 use BradiApi\Tests\TestCase;
@@ -68,15 +67,10 @@ describe('Element', function () {
                 expect($sut)->toHaveProperty('attributes');
             });
 
-            test('Should be an AttributeList', function () {
+            test('Should be an Collection', function () {
                 $reflection = new ReflectionClass(Element::class);
                 $sut = $reflection->getProperty('attributes')->getType();
-                expect($sut->getName())->toBe(AttributeList::class);
-            });
-
-            test('Should start empty', function () {
-                $sut = new Element;
-                expect($sut->attributes->records)->toBe([]);
+                expect($sut->getName())->toBe(Collection::class);
             });
         });
 
@@ -86,15 +80,10 @@ describe('Element', function () {
                 expect($sut)->toHaveProperty('children');
             });
 
-            test('Should be an ElementList', function () {
+            test('Should be an Collection', function () {
                 $reflection = new ReflectionClass(Element::class);
                 $sut = $reflection->getProperty('children')->getType();
-                expect($sut->getName())->toBe(ElementList::class);
-            });
-
-            test('Should start empty', function () {
-                $sut = new Element;
-                expect($sut->children->records)->toBe([]);
+                expect($sut->getName())->toBe(Collection::class);
             });
         });
     });
@@ -122,8 +111,6 @@ describe('Element', function () {
                 expect($parsingResponse->isSuccess())->toBeTrue();
                 expect($sut->name)->toBe('');
                 expect($sut->value)->toBe('');
-                expect($sut->attributes->records)->toBe([]);
-                expect($sut->children->records)->toBe([]);
             });
         });
 
@@ -139,9 +126,8 @@ describe('Element', function () {
 
                 $this->sut->add($attribute);
 
-                expect($this->sut->attributes->records)->toHaveCount(1);
-                expect($this->sut->attributes->records[0])->toBe($attribute);
-                expect($this->sut->children->records)->toBe([]);
+                expect($this->sut->attributes->count())->toBe(1);
+                expect($this->sut->{$attribute->name})->toBe($attribute);
             });
 
             test('Should store an Element in the children list', function () {
@@ -150,13 +136,11 @@ describe('Element', function () {
 
                 $this->sut->add($child);
 
-                expect($this->sut->children->records)->toHaveCount(1);
-                expect($this->sut->children->records[$child->name])->toHaveCount(1);
-                expect($this->sut->children->records[$child->name][0])->toBe($child);
-                expect($this->sut->attributes->records)->toBe([]);
+                expect($this->sut->children->count())->toBe(1);
+                expect($this->sut->{$child->name})->toBe($child);
             });
 
-            test('Should store every Element of an ElementList in the children list', function () {
+            test('Should store every Element of an Collection in the children list', function () {
                 $first = new Element;
                 $first->name = 'item';
                 $first->value = '1';
@@ -165,19 +149,19 @@ describe('Element', function () {
                 $second->name = 'item';
                 $second->value = '2';
 
+                $third = new Element;
+                $third->name = 'anotherItem';
+                $third->value = 'aValue';
+
                 $this->sut->add($first);
                 $this->sut->add($second);
+                $this->sut->add($third);
 
-                expect($this->sut->children->records)->toHaveCount(1);
-                expect($this->sut->children->records[$first->name])->toHaveCount(2);
-                expect($this->sut->children->records[$first->name][0])->toBe($first);
-                expect($this->sut->children->records[$first->name][1])->toBe($second);
-
-                expect($this->sut->children->records[$second->name])->toHaveCount(2);
-                expect($this->sut->children->records[$second->name][0])->toBe($first);
-                expect($this->sut->children->records[$second->name][1])->toBe($second);
-
-                expect($this->sut->attributes->records)->toBe([]);
+                expect($this->sut->item)->toEqual([$first, $second]);
+                expect($this->sut->anotherItem)->toBe($third);
+                expect($this->sut->children->count())->toBe(2);
+                expect($this->sut->children->countItem('item'))->toBe(2);
+                expect($this->sut->children->countItem('anotherItem'))->toBe(1);
             });
 
             test('Should throw when an attribute name already exists', function () {
@@ -185,7 +169,7 @@ describe('Element', function () {
                 $this->sut->add($attribute);
 
                 expect(fn () => $this->sut->add($attribute))
-                    ->toThrow(InvalidArgumentException::class, "Attribute with name 'id' already exists.");
+                    ->toThrow(InvalidArgumentException::class, 'Attribute already exists.');
             });
 
             test('Should throw when the same Element instance is added twice', function () {
@@ -195,7 +179,7 @@ describe('Element', function () {
                 $this->sut->add($child);
 
                 expect(fn () => $this->sut->add($child))
-                    ->toThrow(InvalidArgumentException::class, 'The same Element instance is already present in this list.');
+                    ->toThrow(InvalidArgumentException::class, 'Child already exists.');
             });
         });
 
@@ -212,8 +196,7 @@ describe('Element', function () {
 
                 $this->sut->remove($attribute);
 
-                expect($this->sut->attributes->records)->toBe([]);
-                expect($this->sut->isSet('id'))->toBeFalse();
+                expect($this->sut->exists('id'))->toBeFalse();
             });
 
             test('Should remove an Element', function () {
@@ -223,8 +206,8 @@ describe('Element', function () {
 
                 $this->sut->remove($child);
 
-                expect($this->sut->children->records)->toBe([]);
-                expect($this->sut->isSet('item'))->toBeFalse();
+                expect(isset($this->sut->{$child->name}))->toBeFalse();
+                expect($this->sut->exists('item'))->toBeFalse();
             });
 
             test('Should keep the remaining children as a packed list', function () {
@@ -237,20 +220,23 @@ describe('Element', function () {
 
                 $this->sut->remove($this->sut->second);
 
-                expect(array_keys($this->sut->children->records))->toBe(['first', 'third']);
+                expect($this->sut->exists('second'))->toBeFalse();
+                expect($this->sut->exists('first'))->toBeTrue();
+                expect($this->sut->exists('third'))->toBeTrue();
+                expect($this->sut->children->count())->toBe(2);
             });
 
-            test('Should do nothing when the Attribute is absent', function () {
+            test('Should throw when the Attribute is absent', function () {
                 $attribute = new Attribute('id', '42');
                 $this->sut->add($attribute);
 
-                $this->sut->remove(new Attribute('status', 'ok'));
+                expect(fn () => $this->sut->remove(new Attribute('status', 'ok')))
+                    ->toThrow(InvalidArgumentException::class, 'Target is not attached to this element.');
 
-                expect($this->sut->attributes->records)->toHaveCount(1);
-                expect($this->sut->attributes->records[0])->toBe($attribute);
+                expect($this->sut->exists('id'))->toBeTrue();
             });
 
-            test('Should do nothing when the Element is absent', function () {
+            test('Should throw when the Element is absent', function () {
                 $child = new Element;
                 $child->name = 'item';
                 $this->sut->add($child);
@@ -258,15 +244,14 @@ describe('Element', function () {
                 $absent = new Element;
                 $absent->name = 'absent';
 
-                $this->sut->remove($absent);
+                expect(fn () => $this->sut->remove($absent))
+                    ->toThrow(InvalidArgumentException::class, 'Target is not attached to this element.');
 
-                expect($this->sut->children->records)->toHaveCount(1);
-                expect($this->sut->children->records[$child->name])->toHaveCount(1);
-                expect($this->sut->children->records[$child->name][0])->toBe($child);
+                expect($this->sut->exists('item'))->toBeTrue();
             });
         });
 
-        describe('replace()', function () {
+        describe('update()', function () {
             beforeEach(function () {
                 /** @var TestCase $this */
                 $this->sut = new Element;
@@ -275,28 +260,30 @@ describe('Element', function () {
 
             test('Should swap an Element for another', function () {
                 $oldChild = new Element;
-                $oldChild->name = 'old';
+                $oldChild->name = 'oldItem';
                 $this->sut->add($oldChild);
 
                 $newChild = new Element;
-                $newChild->name = 'new';
+                $newChild->name = 'newItem';
                 $newChild->value = 'value';
 
-                $this->sut->replace($oldChild, $newChild);
+                $this->sut->update($oldChild, $newChild);
 
-                expect($this->sut->children->records)->toHaveCount(1);
-                expect($this->sut->isSet('old'))->toBeFalse();
-                expect($this->sut->new?->value)->toBe('value');
+                expect($this->sut->children->count())->toBe(1);
+                expect($this->sut->exists('oldItem'))->toBeFalse();
+                expect($this->sut->exists('newItem'))->toBeTrue();
+                expect($this->sut->newItem->value)->toBe('value');
             });
 
             test('Should swap an Attribute for another', function () {
                 $oldAttribute = new Attribute('id', '42');
                 $this->sut->add($oldAttribute);
 
-                $this->sut->replace($oldAttribute, new Attribute('id', '43'));
+                $this->sut->update($oldAttribute, new Attribute('id', '43'));
 
-                expect($this->sut->attributes->records)->toHaveCount(1);
-                expect($this->sut->id?->value)->toBe('43');
+                expect($this->sut->attributes->count())->toBe(1);
+                expect($this->sut->exists('id'))->toBeTrue();
+                expect($this->sut->id->value)->toBe('43');
             });
 
             test('Should throw when replacing an Element with an Attribute', function () {
@@ -304,7 +291,7 @@ describe('Element', function () {
                 $child->name = 'item';
                 $this->sut->add($child);
 
-                expect(fn () => $this->sut->replace($child, new Attribute('id', '42')))
+                expect(fn () => $this->sut->update($child, new Attribute('id', '42')))
                     ->toThrow(InvalidArgumentException::class, 'Cannot replace an Element with an Attribute or vice versa.');
             });
 
@@ -315,12 +302,12 @@ describe('Element', function () {
                 $child = new Element;
                 $child->name = 'item';
 
-                expect(fn () => $this->sut->replace($attribute, $child))
+                expect(fn () => $this->sut->update($attribute, $child))
                     ->toThrow(InvalidArgumentException::class, 'Cannot replace an Element with an Attribute or vice versa.');
             });
         });
 
-        describe('isSet()', function () {
+        describe('exists()', function () {
             beforeEach(function () {
                 /** @var TestCase $this */
                 $this->sut = new Element;
@@ -333,15 +320,15 @@ describe('Element', function () {
             });
 
             test('Should return true when an attribute matches the name', function () {
-                expect($this->sut->isSet('id'))->toBeTrue();
+                expect($this->sut->exists('id'))->toBeTrue();
             });
 
             test('Should return true when a child element matches the name', function () {
-                expect($this->sut->isSet('item'))->toBeTrue();
+                expect($this->sut->exists('item'))->toBeTrue();
             });
 
             test('Should return false when nothing matches the name', function () {
-                expect($this->sut->isSet('unknown'))->toBeFalse();
+                expect($this->sut->exists('unknown'))->toBeFalse();
             });
         });
 
@@ -374,22 +361,21 @@ describe('Element', function () {
                 expect($parsingResponse->isSuccess())->toBeTrue();
                 expect($this->sut->name)->toBe('root');
                 expect($this->sut->value)->toBe('');
-                expect($this->sut->attributes->records)->toHaveCount(2);
-                expect($this->sut->attributes->id?->value)->toBe('10');
-                expect($this->sut->attributes->status?->value)->toBe('ok');
-                expect($this->sut->children->records)->toHaveCount(2);
-                expect($this->sut->children->records['item'])->toHaveCount(2);
-                expect($this->sut->children->records['meta'])->toHaveCount(1);
+                expect($this->sut->exists('id'))->toBeTrue();
+                expect($this->sut->id->value)->toBe('10');
+                expect($this->sut->status->value)->toBe('ok');
+                expect($this->sut->children->count())->toBe(2);
+                expect($this->sut->exists('item'))->toBeTrue();
+                expect($this->sut->exists('meta'))->toBeTrue();
 
-                $items = $this->sut->children->item;
+                $items = $this->sut->item;
                 expect($items)->toBeArray();
                 expect($items)->toHaveCount(2);
                 expect($items[0]->value)->toBe('1');
                 expect($items[1]->value)->toBe('2');
 
-                $meta = $this->sut->children->meta;
-                expect($meta)->toBeInstanceOf(Element::class);
-                expect($meta?->children->flag?->value)->toBe('true');
+                $meta = $this->sut->meta;
+                expect($meta->flag->value)->toBe('true');
             });
 
             test('Should parse a self-closing tag keeping its attributes', function () {
@@ -398,9 +384,8 @@ describe('Element', function () {
                 expect($parsingResponse->isSuccess())->toBeTrue();
                 expect($this->sut->name)->toBe('item');
                 expect($this->sut->value)->toBe('');
-                expect($this->sut->attributes->records)->toHaveCount(1);
-                expect($this->sut->attributes->id?->value)->toBe('1');
-                expect($this->sut->children->records)->toBe([]);
+                expect($this->sut->exists('id'))->toBeTrue();
+                expect($this->sut->id->value)->toBe('1');
             });
 
             test('Should parse a self-closing tag written with a trailing space', function () {
@@ -408,17 +393,18 @@ describe('Element', function () {
 
                 expect($parsingResponse->isSuccess())->toBeTrue();
                 expect($this->sut->name)->toBe('item');
-                expect($this->sut->attributes->id?->value)->toBe('1');
-                expect($this->sut->children->records)->toBe([]);
+                expect($this->sut->exists('id'))->toBeTrue();
+                expect($this->sut->id->value)->toBe('1');
             });
 
             test('Should parse nested tags sharing the same name', function () {
                 $parsingResponse = $this->sut->parse('<root><item><item>inner</item></item></root>');
 
                 expect($parsingResponse->isSuccess())->toBeTrue();
-                expect($this->sut->children->records)->toHaveCount(1);
-                expect($this->sut->item)->toBeInstanceOf(Element::class);
-                expect($this->sut->item?->item?->value)->toBe('inner');
+                expect($this->sut->children->count())->toBe(1);
+                expect($this->sut->exists('item'))->toBeTrue();
+                expect($this->sut->item->exists('item'))->toBeTrue();
+                expect($this->sut->item->item->value)->toBe('inner');
             });
         });
 
@@ -448,14 +434,16 @@ describe('Element', function () {
             });
 
             test('Should return the attribute when the name matches an existing attribute', function () {
-                expect($this->sut->id?->value)->toBe('42');
+                expect($this->sut->exists('id'))->toBeTrue();
+                expect($this->sut->id->value)->toBe('42');
             });
 
             test('Should return a single child element when the name matches one child', function () {
                 $single = $this->sut->single;
 
                 expect($single)->toBeInstanceOf(Element::class);
-                expect($single?->value)->toBe('single-value');
+                expect($this->sut->exists('single'))->toBeTrue();
+                expect($single->value)->toBe('single-value');
             });
 
             test('Should return an element list when the name matches multiple children', function () {

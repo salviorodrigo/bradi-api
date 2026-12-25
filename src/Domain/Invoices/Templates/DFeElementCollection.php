@@ -23,7 +23,7 @@ abstract class DFeElementCollection
     /** @var array<Element> */
     private array $sourceCollection {
         get {
-            return $this->source->children->records[(static::BASE_CLASS)::FIELD_NAME];
+            return $this->filterElements($this->source);
         }
     }
 
@@ -140,7 +140,12 @@ abstract class DFeElementCollection
 
     private function filterElements(Element $parentElement): array
     {
-        return $parentElement->children->records[(static::BASE_CLASS)::FIELD_NAME];
+        if (is_array($parentElement->{(static::BASE_CLASS)::FIELD_NAME})) {
+            return $parentElement->{(static::BASE_CLASS)::FIELD_NAME};
+        }
+
+        return [$parentElement->{(static::BASE_CLASS)::FIELD_NAME}];
+
     }
 
     final public function __toString(): string

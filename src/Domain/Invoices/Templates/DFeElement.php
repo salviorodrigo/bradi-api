@@ -161,7 +161,7 @@ abstract class DFeElement
         $parserErrorBag = [];
         foreach ($propsMetadata as $dfeChild) {
             unset($this->{$dfeChild->name});
-            if ($xmlElement->isSet($dfeChild->class::FIELD_NAME)) {
+            if ($xmlElement->exists($dfeChild->class::FIELD_NAME)) {
                 $concreteElement = new $dfeChild->class($this->fieldURI);
                 $parsingResult = match ($dfeChild->parentClass) {
                     DFeElementCollection::class => $concreteElement->parse($xmlElement),
@@ -211,21 +211,21 @@ abstract class DFeElement
             $childSource = $property->isSet ? $this->{$property->name}->toXML() : null;
 
             if ($childSource === null) {
-                if ($this->source->isSet($property->class::FIELD_NAME)) {
+                if ($this->source->exists($property->class::FIELD_NAME)) {
                     $this->source->remove($this->source->{$property->class::FIELD_NAME});
                 }
 
                 continue;
             }
 
-            if (! $this->source->isSet($property->class::FIELD_NAME)) {
+            if (! $this->source->exists($property->class::FIELD_NAME)) {
                 $this->source->add($childSource);
 
                 continue;
             }
 
             if ($this->source->{$property->class::FIELD_NAME} !== $childSource) {
-                $this->source->replace(
+                $this->source->update(
                     $this->source->{$property->class::FIELD_NAME},
                     $childSource
                 );

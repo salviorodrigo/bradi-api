@@ -21,12 +21,12 @@ final class AllowedAttributesValidator implements Validator
             return Result::makeFailure(new InvalidArgumentException('candidate must be an Element instance.'));
         }
 
-        $providedAttributes = $candidate->attributes->records;
+        $providedAttributes = $candidate->attributes->getKeys();
         foreach ($providedAttributes as $providedAttribute) {
-            if (! in_array($providedAttribute->name, $this->allowedAttributesName)) {
+            if (! in_array($providedAttribute, $this->allowedAttributesName)) {
                 return Result::makeFailure(new InvalidArgumentException(sprintf(
                     'attribute "%s" is not allowed.',
-                    $providedAttribute->name
+                    $providedAttribute
                 )));
             }
         }

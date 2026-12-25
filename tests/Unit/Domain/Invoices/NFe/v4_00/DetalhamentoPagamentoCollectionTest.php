@@ -45,7 +45,7 @@ describe('DetalhamentoPagamentoCollection', function () {
                 $xmlElement->parse($xmlString);
                 $targetClass = new DetalhamentoPagamentoCollection($xmlElement->name);
                 $sut = new ReflectionMethod($targetClass, 'validateCollection');
-                $sutResponse = $sut->invoke($targetClass, $xmlElement->children->records['detPag']);
+                $sutResponse = $sut->invoke($targetClass, $xmlElement->{'detPag'});
                 expect($sutResponse->isSuccess())->toBeTrue();
             });
 
@@ -59,7 +59,7 @@ describe('DetalhamentoPagamentoCollection', function () {
                 $xmlElement->parse($xmlString);
                 $targetClass = new DetalhamentoPagamentoCollection($xmlElement->name);
                 $sut = new ReflectionMethod($targetClass, 'validateCollection');
-                $sutResponse = $sut->invoke($targetClass, $xmlElement->children->records['detPag']);
+                $sutResponse = $sut->invoke($targetClass, $xmlElement->{'detPag'});
                 expect($sutResponse->isFailure())->toBeTrue();
             });
         });

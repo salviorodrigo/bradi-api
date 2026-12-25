@@ -21,7 +21,7 @@ final class AtLeastOneTagValidator implements Validator
             return Result::makeFailure(new InvalidArgumentException('candidate must be an Element instance.'));
         }
 
-        $providedTagsName = array_keys($candidate->children->records);
+        $providedTagsName = $candidate->children->getKeys();
         if (array_intersect($this->requiredTagsName, $providedTagsName) === []) {
             return Result::makeFailure(new InvalidArgumentException(sprintf(
                 'At least one of the following tags must be informed: %s.',

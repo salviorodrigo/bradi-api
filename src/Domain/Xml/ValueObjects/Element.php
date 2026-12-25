@@ -11,38 +11,34 @@ use InvalidArgumentException;
 
 class Element
 {
-    public ?string $value = null;
     public string $name;
+    public ?string $value = null; // Verificar posteriormente
 
-    public private(set) AttributeList $attributes;
-    public private(set) ElementList $children;
+    public Collection $attributes;
+    public Collection $children;
 
     public function __construct(private readonly XmlIterator $iterator = new XmlStringIterator)
     {
-        $this->attributes = new AttributeList;
-        $this->children = new ElementList;
+        $this->attributes = new Collection('attributes', Attribute::class);
+        $this->children = new Collection('children', Element::class);
     }
 
     public function add(Attribute|Element $child): void
     {
-        match ($child::class) {
-            Attribute::class => $this->attributes->add($child),
-            Element::class => $this->children->add($child),
-            default => throw new InvalidArgumentException('Unknown child type.'),
-        };
+        $child->registerIn($this);
     }
 
-    public function remove(Attribute|Element $target): void
+    public function exists(string $childName): bool
     {
-        match ($target::class) {
-            Attribute::class => $this->attributes->remove($target),
-            Element::class => $this->children->remove($target),
-            default => throw new InvalidArgumentException('Unknown child type.'),
-        };
+        return (isset($this->children) && $this->children->isSet($childName)) || (isset($this->attributes) && $this->attributes->isSet($childName));
     }
 
-    public function replace(Element|Attribute $oldChild, Element|Attribute $newChild): void
+    public function update(Element|Attribute $oldChild, Element|Attribute $newChild): void
     {
+        if (! $oldChild->isAttachedTo($this)) {
+            throw new InvalidArgumentException('Old child does not exist.');
+        }
+
         if ($oldChild::class !== $newChild::class) {
             throw new InvalidArgumentException('Cannot replace an Element with an Attribute or vice versa.');
         }
@@ -51,9 +47,13 @@ class Element
         $this->add($newChild);
     }
 
-    public function isSet(string $childName): bool
+    public function remove(Attribute|Element $target): void
     {
-        return ! is_null($this->{$childName});
+        if (! $target->isAttachedTo($this)) {
+            throw new InvalidArgumentException('Target is not attached to this element.');
+        }
+
+        $target->detachFrom($this);
     }
 
     public function parse(mixed $rawData): Result
@@ -78,19 +78,75 @@ class Element
         return Result::makeSuccess($this);
     }
 
-    public function __get(string $name): array|Attribute|Element|null
+    public function registerIn(Element $element): void
     {
-        return $this->attributes->$name ?? $this->children->$name;
+        if (! isset($element->children)) {
+            $element->children = new Collection($element->name, Element::class);
+        }
+
+        if ($element->children->exists($this)) {
+            throw new InvalidArgumentException('Child already exists.');
+        }
+
+        $element->children->add($this);
+    }
+
+    public function isAttachedTo(Element $element): bool
+    {
+        return $element->children->exists($this);
+    }
+
+    public function detachFrom(Element $element): void
+    {
+        if (! isset($element->children)) {
+            throw new InvalidArgumentException('Child collection does not exist.');
+        }
+
+        if (! $element->children->isSet($this->name)) {
+            throw new InvalidArgumentException('Child is not set in the children collection.');
+        }
+
+        if (! $element->children->exists($this)) {
+            throw new InvalidArgumentException('Child is not present in the children collection.');
+        }
+
+        $element->children->remove($this);
+    }
+
+    public function __get(string $name): Attribute|Element|array|null
+    {
+        if ((isset($this->attributes) && $this->attributes->isSet($name)) && (isset($this->children) && $this->children->isSet($name))) {
+            throw new InvalidArgumentException('Ambiguous reference: both attribute and child exist with the same name.');
+        }
+
+        $thisResponse = [];
+        if (isset($this->attributes) && $this->attributes->isSet($name)) {
+            $thisResponse = $this->attributes->get($name);
+        }
+
+        if (isset($this->children) && $this->children->isSet($name)) {
+            $thisResponse = $this->children->get($name);
+        }
+
+        if (count($thisResponse) > 1) {
+            return $thisResponse;
+        }
+
+        return array_first($thisResponse);
     }
 
     public function __toString(): string
     {
         $hasValue = $this->value !== null && $this->value !== '';
-        $hasChildren = ! empty($this->children->records);
+        $hasChildren = isset($this->children) && ! $this->children->isEmpty();
 
         $xmlString = '<' . $this->name;
-        foreach ($this->attributes->records as $attribute) {
-            $xmlString .= ' ' . (string) $attribute;
+        if (isset($this->attributes)) {
+            $xmlString .= array_reduce(
+                $this->attributes->getAll(),
+                fn ($carryString, $attribute) => $carryString . ' ' . (string) $attribute,
+                ''
+            );
         }
 
         if (! $hasValue && ! $hasChildren) {
@@ -99,7 +155,13 @@ class Element
 
         $xmlString .= '>';
         $xmlString .= $this->value ?? '';
-        $xmlString .= (string) $this->children;
+        if (isset($this->children)) {
+            $xmlString .= array_reduce(
+                $this->children->getAll(),
+                fn ($carryString, $child) => $carryString . (string) $child,
+                ''
+            );
+        }
         $xmlString .= '</' . $this->name . '>';
 
         return $xmlString;

@@ -37,7 +37,7 @@ describe('DetalhamentoItemCollection', function () {
                 $xmlElement->parse($xmlString);
                 $detalhamentoItem = new DetalhamentoItemCollection($xmlElement->name);
                 $sut = new ReflectionMethod($detalhamentoItem, 'validateCollection');
-                $sutResponse = $sut->invoke($detalhamentoItem, $xmlElement->children->records['det']);
+                $sutResponse = $sut->invoke($detalhamentoItem, $xmlElement->{'det'});
                 expect($sutResponse->isSuccess())->toBeTrue();
             });
 
@@ -51,7 +51,7 @@ describe('DetalhamentoItemCollection', function () {
                 $xmlElement->parse($xmlString);
                 $detalhamentoItem = new DetalhamentoItemCollection($xmlElement->name);
                 $sut = new ReflectionMethod($detalhamentoItem, 'validateCollection');
-                $sutResponse = $sut->invoke($detalhamentoItem, $xmlElement->children->records['det']);
+                $sutResponse = $sut->invoke($detalhamentoItem, $xmlElement->{'det'});
                 expect($sutResponse->isFailure())->toBeTrue();
             });
         });

@@ -28,7 +28,7 @@ final class TagsSequenceValidator implements Validator
         $positionByTagName = array_flip(array_values(array_unique($this->tagsNameOnSequence)));
         $previousTagName = null;
         $previousPosition = -1;
-        foreach (array_keys($candidate->children->records) as $childName) {
+        foreach ($candidate->children->getKeys() as $childName) {
             $position = $positionByTagName[$childName] ?? null;
             if ($position === null) {
                 continue;

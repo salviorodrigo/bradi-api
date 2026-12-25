@@ -21,7 +21,7 @@ final class AllowedTagsValidator implements Validator
             return Result::makeFailure(new InvalidArgumentException('candidate must be an Element instance.'));
         }
 
-        $providedTagsName = array_keys($candidate->children->records);
+        $providedTagsName = $candidate->children->getKeys();
         foreach ($providedTagsName as $providedTag) {
             if (! in_array($providedTag, $this->allowedTagsName)) {
                 return Result::makeFailure(new InvalidArgumentException(sprintf(
