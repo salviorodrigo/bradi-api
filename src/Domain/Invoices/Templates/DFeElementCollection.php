@@ -17,7 +17,6 @@ abstract class DFeElementCollection
 {
     protected const string BASE_CLASS = '';
 
-    /** @var array<DFeElement> */
     public private(set) array $collection = [];
 
     private ?Element $source;
