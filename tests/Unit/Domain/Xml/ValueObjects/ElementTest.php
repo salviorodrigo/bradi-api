@@ -314,6 +314,73 @@ describe('Element', function () {
                 expect(fn () => $this->sut->update($attribute, $child))
                     ->toThrow(InvalidArgumentException::class, 'Cannot replace an Element with an Attribute or vice versa.');
             });
+
+            test('Should throw when old child is not attached to the element', function () {
+                $oldChild = new Element;
+                $oldChild->name = 'oldItem';
+
+                $newChild = new Element;
+                $newChild->name = 'newItem';
+
+                expect(fn () => $this->sut->update($oldChild, $newChild))
+                    ->toThrow(InvalidArgumentException::class, 'Old child does not exist.');
+            });
+        });
+
+        describe('registerIn()', function () {
+            test('Should initialize children collection when it is missing', function () {
+                $parent = new Element;
+                $parent->name = 'root';
+                unset($parent->children);
+
+                $sut = new Element;
+                $sut->name = 'item';
+                $sut->registerIn($parent);
+
+                expect(isset($parent->children))->toBeTrue()
+                    ->and($parent->children->count())->toBe(1)
+                    ->and($parent->item)->toBe($sut);
+            });
+        });
+
+        describe('detachFrom()', function () {
+            test('Should throw when children collection does not exist', function () {
+                $parent = new Element;
+                $parent->name = 'root';
+                unset($parent->children);
+
+                $sut = new Element;
+                $sut->name = 'item';
+
+                expect(fn () => $sut->detachFrom($parent))
+                    ->toThrow(InvalidArgumentException::class, 'Child collection does not exist.');
+            });
+
+            test('Should throw when child name is not set in the children collection', function () {
+                $parent = new Element;
+                $parent->name = 'root';
+
+                $sut = new Element;
+                $sut->name = 'item';
+
+                expect(fn () => $sut->detachFrom($parent))
+                    ->toThrow(InvalidArgumentException::class, 'Child is not set in the children collection.');
+            });
+
+            test('Should throw when child instance is not present in the children collection', function () {
+                $parent = new Element;
+                $parent->name = 'root';
+
+                $existingChild = new Element;
+                $existingChild->name = 'item';
+                $parent->add($existingChild);
+
+                $sut = new Element;
+                $sut->name = 'item';
+
+                expect(fn () => $sut->detachFrom($parent))
+                    ->toThrow(InvalidArgumentException::class, 'Child is not present in the children collection.');
+            });
         });
 
         describe('exists()', function () {
@@ -466,6 +533,19 @@ describe('Element', function () {
 
             test('Should return null when the attribute or child does not exist', function () {
                 expect($this->sut->unknown)->toBeNull();
+            });
+
+            test('Should throw when attribute and child names are ambiguous', function () {
+                $sut = new Element;
+                $sut->name = 'root';
+                $sut->add(new Attribute('id', '42'));
+
+                $child = new Element;
+                $child->name = 'id';
+                $sut->add($child);
+
+                expect(fn () => $sut->id)
+                    ->toThrow(InvalidArgumentException::class, 'Ambiguous reference: both attribute and child exist with the same name.');
             });
         });
 
