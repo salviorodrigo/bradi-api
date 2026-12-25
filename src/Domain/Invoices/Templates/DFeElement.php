@@ -241,12 +241,88 @@ abstract class DFeElement
 
     private function resolveSourceSequence(): void
     {
-        /**
-        * $this->source->sort(
-        *     childNames: static::CHILD_ELEMENTS_ON_SEQUENCE,
-        *     attributeNames: static::CHILD_ATTRIBUTES_ON_SEQUENCE,
-        * );
-        */
+        $this->reorderSourceAttributesBySequence();
+        $this->reorderSourceChildrenBySequence();
+    }
+
+    private function reorderSourceAttributesBySequence(): void
+    {
+        if (empty(static::CHILD_ATTRIBUTES_ON_SEQUENCE) || ! isset($this->source->attributes)) {
+            return;
+        }
+
+        $currentAttributes = $this->source->attributes->getAll();
+        if (count($currentAttributes) <= 1) {
+            return;
+        }
+
+        $orderedAttributes = $this->orderItemsByNameSequence(
+            $currentAttributes,
+            static::CHILD_ATTRIBUTES_ON_SEQUENCE
+        );
+
+        if ($orderedAttributes === $currentAttributes) {
+            return;
+        }
+
+        foreach ($currentAttributes as $attribute) {
+            $this->source->remove($attribute);
+        }
+
+        foreach ($orderedAttributes as $attribute) {
+            $this->source->add($attribute);
+        }
+    }
+
+    private function reorderSourceChildrenBySequence(): void
+    {
+        if (empty(static::CHILD_ELEMENTS_ON_SEQUENCE) || ! isset($this->source->children)) {
+            return;
+        }
+
+        $currentChildren = $this->source->children->getAll();
+        if (count($currentChildren) <= 1) {
+            return;
+        }
+
+        $orderedChildren = $this->orderItemsByNameSequence(
+            $currentChildren,
+            static::CHILD_ELEMENTS_ON_SEQUENCE
+        );
+
+        if ($orderedChildren === $currentChildren) {
+            return;
+        }
+
+        foreach ($currentChildren as $child) {
+            $this->source->remove($child);
+        }
+
+        foreach ($orderedChildren as $child) {
+            $this->source->add($child);
+        }
+    }
+
+    /** @param array<Element|Attribute> $items
+     * @param  array<string>  $sequence
+     * @return array<Element|Attribute>
+     */
+    private function orderItemsByNameSequence(array $items, array $sequence): array
+    {
+        $sortedItems = [];
+        $remainingItems = $items;
+        foreach ($sequence as $name) {
+            foreach ($remainingItems as $index => $item) {
+                if ($item->name !== $name) {
+                    continue;
+                }
+
+                $sortedItems[] = $item;
+                unset($remainingItems[$index]);
+            }
+        }
+
+        return array_merge($sortedItems, array_values($remainingItems));
     }
 
     /** @return array<DFeElementPropertyMetadata> */
