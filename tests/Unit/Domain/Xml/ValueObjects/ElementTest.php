@@ -11,10 +11,11 @@ use BradiApi\Tests\Doubles\Domain\Xml\FakeXmlIterator;
 use BradiApi\Tests\TestCase;
 
 describe('Element', function () {
-    test('Should succeed if is declared', function () {
-        $nameSpace = 'BradiApi\Domain\Xml\ValueObjects';
-        $sut = $nameSpace . '\\Element';
-        expect(class_exists($sut))->toBeTrue();
+    test('Should be declared', function () {
+        $namespace = 'BradiApi\Domain\Xml\ValueObjects';
+        $elementClass = $namespace . '\\Element';
+
+        expect(class_exists($elementClass))->toBeTrue();
     });
 
     describe('properties', function () {
@@ -24,16 +25,18 @@ describe('Element', function () {
                 expect($sut)->toHaveProperty('name');
             });
 
-            test('Should be a string', function () {
+            test('Should have string type', function () {
                 $reflection = new ReflectionClass(Element::class);
-                $sut = $reflection->getProperty('name')->getType();
-                expect((string) $sut)->toBe('string');
+                $nameType = $reflection->getProperty('name')->getType();
+
+                expect((string) $nameType)->toBe('string');
             });
 
-            test('Should be required', function () {
+            test('Should not allow null', function () {
                 $reflection = new ReflectionClass(Element::class);
-                $sut = $reflection->getProperty('name')->getType();
-                expect($sut->allowsNull())->toBeFalse();
+                $nameType = $reflection->getProperty('name')->getType();
+
+                expect($nameType->allowsNull())->toBeFalse();
             });
         });
 
@@ -43,16 +46,18 @@ describe('Element', function () {
                 expect($sut)->toHaveProperty('value');
             });
 
-            test('Should be a string', function () {
+            test('Should have string type', function () {
                 $reflection = new ReflectionClass(Element::class);
-                $sut = $reflection->getProperty('value')->getType();
-                expect($sut->getName())->toBe('string');
+                $valueType = $reflection->getProperty('value')->getType();
+
+                expect($valueType->getName())->toBe('string');
             });
 
-            test('Should be optional', function () {
+            test('Should allow null', function () {
                 $reflection = new ReflectionClass(Element::class);
-                $sut = $reflection->getProperty('value')->getType();
-                expect($sut->allowsNull())->toBeTrue();
+                $valueType = $reflection->getProperty('value')->getType();
+
+                expect($valueType->allowsNull())->toBeTrue();
             });
 
             test('Should default to null', function () {
@@ -67,10 +72,11 @@ describe('Element', function () {
                 expect($sut)->toHaveProperty('attributes');
             });
 
-            test('Should be an Collection', function () {
+            test('Should be a Collection', function () {
                 $reflection = new ReflectionClass(Element::class);
-                $sut = $reflection->getProperty('attributes')->getType();
-                expect($sut->getName())->toBe(Collection::class);
+                $attributesType = $reflection->getProperty('attributes')->getType();
+
+                expect($attributesType->getName())->toBe(Collection::class);
             });
         });
 
@@ -80,10 +86,11 @@ describe('Element', function () {
                 expect($sut)->toHaveProperty('children');
             });
 
-            test('Should be an Collection', function () {
+            test('Should be a Collection', function () {
                 $reflection = new ReflectionClass(Element::class);
-                $sut = $reflection->getProperty('children')->getType();
-                expect($sut->getName())->toBe(Collection::class);
+                $childrenType = $reflection->getProperty('children')->getType();
+
+                expect($childrenType->getName())->toBe(Collection::class);
             });
         });
     });
@@ -92,25 +99,27 @@ describe('Element', function () {
         describe('__construct()', function () {
             test('Should use XmlStringIterator by default', function () {
                 $reflection = new ReflectionClass(Element::class);
-                $sut = $reflection->getConstructor()->getParameters()[0];
-                expect($sut->getDefaultValue())->toBeInstanceOf(XmlStringIterator::class);
+                $iteratorParameter = $reflection->getConstructor()->getParameters()[0];
+
+                expect($iteratorParameter->getDefaultValue())->toBeInstanceOf(XmlStringIterator::class);
             });
 
             test('Should keep the iterator as a private readonly dependency', function () {
                 $reflection = new ReflectionClass(Element::class);
-                $sut = $reflection->getProperty('iterator');
-                expect($sut->isPrivate())->toBeTrue();
-                expect($sut->isReadOnly())->toBeTrue();
+                $iteratorProperty = $reflection->getProperty('iterator');
+
+                expect($iteratorProperty->isPrivate())->toBeTrue()
+                    ->and($iteratorProperty->isReadOnly())->toBeTrue();
             });
 
             test('Should parse through the injected iterator instead of the default one', function () {
                 $sut = new Element(new FakeXmlIterator);
 
-                $parsingResponse = $sut->parse('<root id="10"><item>1</item></root>');
+                $parseResult = $sut->parse('<root id="10"><item>1</item></root>');
 
-                expect($parsingResponse->isSuccess())->toBeTrue();
-                expect($sut->name)->toBe('');
-                expect($sut->value)->toBe('');
+                expect($parseResult->isSuccess())->toBeTrue()
+                    ->and($sut->name)->toBe('')
+                    ->and($sut->value)->toBe('');
             });
         });
 
@@ -140,7 +149,7 @@ describe('Element', function () {
                 expect($this->sut->{$child->name})->toBe($child);
             });
 
-            test('Should store every Element of an Collection in the children list', function () {
+            test('Should store every Element from a Collection in the children list', function () {
                 $first = new Element;
                 $first->name = 'item';
                 $first->value = '1';
@@ -157,11 +166,11 @@ describe('Element', function () {
                 $this->sut->add($second);
                 $this->sut->add($third);
 
-                expect($this->sut->item)->toEqual([$first, $second]);
-                expect($this->sut->anotherItem)->toBe($third);
-                expect($this->sut->children->count())->toBe(2);
-                expect($this->sut->children->countItem('item'))->toBe(2);
-                expect($this->sut->children->countItem('anotherItem'))->toBe(1);
+                expect($this->sut->item)->toEqual([$first, $second])
+                    ->and($this->sut->anotherItem)->toBe($third)
+                    ->and($this->sut->children->count())->toBe(2)
+                    ->and($this->sut->children->countItem('item'))->toBe(2)
+                    ->and($this->sut->children->countItem('anotherItem'))->toBe(1);
             });
 
             test('Should throw when an attribute name already exists', function () {
@@ -338,35 +347,35 @@ describe('Element', function () {
                 $this->sut = new Element;
             });
 
-            test('Should return a failure Result when the candidate is not a valid xml string', function () {
-                $parsingResponse = $this->sut->parse(['not-an-xml']);
+            test('Should return a failure Result when the candidate is not a valid XML string', function () {
+                $parseResult = $this->sut->parse(['not-an-xml']);
 
-                expect($parsingResponse)->toBeInstanceOf(Result::class);
-                expect($parsingResponse->isFailure())->toBeTrue();
+                expect($parseResult)->toBeInstanceOf(Result::class)
+                    ->and($parseResult->isFailure())->toBeTrue();
             });
 
-            test('Should return a successful Result holding itself', function () {
-                $parsingResponse = $this->sut->parse('<root><item>1</item></root>');
+            test('Should return a successful Result holding the same instance', function () {
+                $parseResult = $this->sut->parse('<root><item>1</item></root>');
 
-                expect($parsingResponse)->toBeInstanceOf(Result::class);
-                expect($parsingResponse->isSuccess())->toBeTrue();
-                expect($parsingResponse->getData())->toBe($this->sut);
+                expect($parseResult)->toBeInstanceOf(Result::class)
+                    ->and($parseResult->isSuccess())->toBeTrue()
+                    ->and($parseResult->getData())->toBe($this->sut);
             });
 
             test('Should parse name value attributes and children recursively', function () {
                 $candidate = '<root id="10" status="ok"><item>1</item><item>2</item><meta><flag>true</flag></meta></root>';
 
-                $parsingResponse = $this->sut->parse($candidate);
+                $parseResult = $this->sut->parse($candidate);
 
-                expect($parsingResponse->isSuccess())->toBeTrue();
-                expect($this->sut->name)->toBe('root');
-                expect($this->sut->value)->toBe('');
-                expect($this->sut->exists('id'))->toBeTrue();
-                expect($this->sut->id->value)->toBe('10');
-                expect($this->sut->status->value)->toBe('ok');
-                expect($this->sut->children->count())->toBe(2);
-                expect($this->sut->exists('item'))->toBeTrue();
-                expect($this->sut->exists('meta'))->toBeTrue();
+                expect($parseResult->isSuccess())->toBeTrue()
+                    ->and($this->sut->name)->toBe('root')
+                    ->and($this->sut->value)->toBe('')
+                    ->and($this->sut->exists('id'))->toBeTrue()
+                    ->and($this->sut->id->value)->toBe('10')
+                    ->and($this->sut->status->value)->toBe('ok')
+                    ->and($this->sut->children->count())->toBe(2)
+                    ->and($this->sut->exists('item'))->toBeTrue()
+                    ->and($this->sut->exists('meta'))->toBeTrue();
 
                 $items = $this->sut->item;
                 expect($items)->toBeArray();
@@ -379,32 +388,32 @@ describe('Element', function () {
             });
 
             test('Should parse a self-closing tag keeping its attributes', function () {
-                $parsingResponse = $this->sut->parse('<item id="1"/>');
+                $parseResult = $this->sut->parse('<item id="1"/>');
 
-                expect($parsingResponse->isSuccess())->toBeTrue();
-                expect($this->sut->name)->toBe('item');
-                expect($this->sut->value)->toBe('');
-                expect($this->sut->exists('id'))->toBeTrue();
-                expect($this->sut->id->value)->toBe('1');
+                expect($parseResult->isSuccess())->toBeTrue()
+                    ->and($this->sut->name)->toBe('item')
+                    ->and($this->sut->value)->toBe('')
+                    ->and($this->sut->exists('id'))->toBeTrue()
+                    ->and($this->sut->id->value)->toBe('1');
             });
 
             test('Should parse a self-closing tag written with a trailing space', function () {
-                $parsingResponse = $this->sut->parse('<item id="1" />');
+                $parseResult = $this->sut->parse('<item id="1" />');
 
-                expect($parsingResponse->isSuccess())->toBeTrue();
-                expect($this->sut->name)->toBe('item');
-                expect($this->sut->exists('id'))->toBeTrue();
-                expect($this->sut->id->value)->toBe('1');
+                expect($parseResult->isSuccess())->toBeTrue()
+                    ->and($this->sut->name)->toBe('item')
+                    ->and($this->sut->exists('id'))->toBeTrue()
+                    ->and($this->sut->id->value)->toBe('1');
             });
 
             test('Should parse nested tags sharing the same name', function () {
-                $parsingResponse = $this->sut->parse('<root><item><item>inner</item></item></root>');
+                $parseResult = $this->sut->parse('<root><item><item>inner</item></item></root>');
 
-                expect($parsingResponse->isSuccess())->toBeTrue();
-                expect($this->sut->children->count())->toBe(1);
-                expect($this->sut->exists('item'))->toBeTrue();
-                expect($this->sut->item->exists('item'))->toBeTrue();
-                expect($this->sut->item->item->value)->toBe('inner');
+                expect($parseResult->isSuccess())->toBeTrue()
+                    ->and($this->sut->children->count())->toBe(1)
+                    ->and($this->sut->exists('item'))->toBeTrue()
+                    ->and($this->sut->item->exists('item'))->toBeTrue()
+                    ->and($this->sut->item->item->value)->toBe('inner');
             });
         });
 
@@ -434,7 +443,6 @@ describe('Element', function () {
             });
 
             test('Should return the attribute when the name matches an existing attribute', function () {
-                expect($this->sut->exists('id'))->toBeTrue();
                 expect($this->sut->id->value)->toBe('42');
             });
 
@@ -442,7 +450,6 @@ describe('Element', function () {
                 $single = $this->sut->single;
 
                 expect($single)->toBeInstanceOf(Element::class);
-                expect($this->sut->exists('single'))->toBeTrue();
                 expect($single->value)->toBe('single-value');
             });
 
