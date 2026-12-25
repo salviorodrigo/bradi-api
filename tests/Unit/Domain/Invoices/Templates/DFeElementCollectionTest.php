@@ -7,6 +7,7 @@ use BradiApi\Domain\Invoices\Templates\DFeElementCollection;
 use BradiApi\Domain\Xml\ValueObjects\Element;
 use BradiApi\Tests\Doubles\Domain\Invoices\NFe\FakeDFeElement;
 use BradiApi\Tests\Doubles\Domain\Invoices\NFe\FakeDFeElementCollection;
+use BradiApi\Tests\Doubles\Domain\Invoices\NFe\FakeSortedDFeElementCollection;
 use BradiApi\Tests\TestCase;
 
 describe('DFeElementCollection', function () {
@@ -173,6 +174,37 @@ describe('DFeElementCollection', function () {
     });
 
     describe('::sync()', function () {
+        test('Should use custom ordering when child collection defines sync order rule', function () {
+            $sortedCollection = new FakeSortedDFeElementCollection;
+            $firstElement = new FakeDFeElement;
+            $firstElement->value = 'a';
+            $secondElement = new FakeDFeElement;
+            $secondElement->value = 'c';
+            $thirdElement = new FakeDFeElement;
+            $thirdElement->value = 'b';
+
+            $sortedCollection->add($firstElement);
+            $sortedCollection->add($secondElement);
+            $sortedCollection->add($thirdElement);
+
+            expect($sortedCollection->toString())->toBe('<FakeTag>c</FakeTag><FakeTag>b</FakeTag><FakeTag>a</FakeTag>');
+        });
+
+        test('Should keep collection insertion order when no sync rule is defined', function () {
+            $firstElement = new FakeDFeElement;
+            $firstElement->value = 'a';
+            $secondElement = new FakeDFeElement;
+            $secondElement->value = 'c';
+            $thirdElement = new FakeDFeElement;
+            $thirdElement->value = 'b';
+
+            $this->sut->add($firstElement);
+            $this->sut->add($secondElement);
+            $this->sut->add($thirdElement);
+
+            expect($this->sut->toString())->toBe('<FakeTag>a</FakeTag><FakeTag>c</FakeTag><FakeTag>b</FakeTag>');
+        });
+
         test('Should reflect child value changes when serializing after add', function () {
             $element = new FakeDFeElement;
             $element->value = 'first';
