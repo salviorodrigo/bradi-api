@@ -5,10 +5,11 @@ declare(strict_types=1);
 use BradiApi\Domain\Xml\ValueObjects\Attribute;
 
 describe('Attribute', function () {
-    test('Should succeed if is declared', function () {
-        $nameSpace = 'BradiApi\Domain\Xml\ValueObjects';
-        $sut = $nameSpace . '\\Attribute';
-        expect(class_exists($sut))->toBeTrue();
+    test('Should be declared', function () {
+        $namespace = 'BradiApi\Domain\Xml\ValueObjects';
+        $attributeClass = $namespace . '\\Attribute';
+
+        expect(class_exists($attributeClass))->toBeTrue();
     });
 
     describe('properties', function () {
@@ -18,23 +19,26 @@ describe('Attribute', function () {
                 expect($sut)->toHaveProperty('name');
             });
 
-            test('Should be a string', function () {
+            test('Should have string type', function () {
                 $reflection = new ReflectionClass(Attribute::class);
-                $sut = $reflection->getProperty('name')->getType();
-                expect($sut->getName())->toBe('string');
+                $nameType = $reflection->getProperty('name')->getType();
+
+                expect($nameType->getName())->toBe('string');
             });
 
-            test('Should be required', function () {
+            test('Should not allow null', function () {
                 $reflection = new ReflectionClass(Attribute::class);
-                $sut = $reflection->getProperty('name')->getType();
-                expect($sut->allowsNull())->toBeFalse();
+                $nameType = $reflection->getProperty('name')->getType();
+
+                expect($nameType->allowsNull())->toBeFalse();
             });
 
             test('Should be a promoted readonly property', function () {
                 $reflection = new ReflectionClass(Attribute::class);
-                $sut = $reflection->getProperty('name');
-                expect($sut->isPromoted())->toBeTrue();
-                expect($sut->isReadOnly())->toBeTrue();
+                $nameProperty = $reflection->getProperty('name');
+
+                expect($nameProperty->isPromoted())->toBeTrue()
+                    ->and($nameProperty->isReadOnly())->toBeTrue();
             });
         });
 
@@ -44,41 +48,47 @@ describe('Attribute', function () {
                 expect($sut)->toHaveProperty('value');
             });
 
-            test('Should be a string', function () {
+            test('Should have string type', function () {
                 $reflection = new ReflectionClass(Attribute::class);
-                $sut = $reflection->getProperty('value')->getType();
-                expect($sut->getName())->toBe('string');
+                $valueType = $reflection->getProperty('value')->getType();
+
+                expect($valueType->getName())->toBe('string');
             });
 
-            test('Should be optional', function () {
+            test('Should allow null', function () {
                 $reflection = new ReflectionClass(Attribute::class);
-                $sut = $reflection->getProperty('value')->getType();
-                expect($sut->allowsNull())->toBeTrue();
+                $valueType = $reflection->getProperty('value')->getType();
+
+                expect($valueType->allowsNull())->toBeTrue();
             });
 
             test('Should be mutable', function () {
                 $reflection = new ReflectionClass(Attribute::class);
-                $sut = $reflection->getProperty('value');
-                expect($sut->isReadOnly())->toBeFalse();
+                $valueProperty = $reflection->getProperty('value');
+
+                expect($valueProperty->isReadOnly())->toBeFalse();
             });
 
             test('Should be a promoted property', function () {
                 $reflection = new ReflectionClass(Attribute::class);
-                $sut = $reflection->getProperty('value');
-                expect($sut->isPromoted())->toBeTrue();
+                $valueProperty = $reflection->getProperty('value');
+
+                expect($valueProperty->isPromoted())->toBeTrue();
             });
         });
     });
 
     describe('methods', function () {
         describe('__construct()', function () {
-            test('Should require all two arguments', function () {
+            test('Should require both arguments', function () {
                 $reflection = new ReflectionClass(Attribute::class);
-                $sut = $reflection->getConstructor()->getParameters();
+                $parameters = $reflection->getConstructor()->getParameters();
 
-                expect($sut)->toHaveCount(2);
-                expect(array_map(fn (ReflectionParameter $parameter) => $parameter->isOptional(), $sut))
-                    ->toBe([false, false]);
+                expect($parameters)->toHaveCount(2)
+                    ->and($parameters[0]->getName())->toBe('name')
+                    ->and($parameters[0]->isOptional())->toBeFalse()
+                    ->and($parameters[1]->getName())->toBe('value')
+                    ->and($parameters[1]->isOptional())->toBeFalse();
             });
 
             test('Should accept an empty value', function () {
@@ -120,7 +130,7 @@ describe('Attribute', function () {
                     expect((string) $sut)->toBe('versao="4.00"');
                 });
 
-                test('Should preserve non-ascii characters', function () {
+                test('Should preserve non-ASCII characters', function () {
                     $sut = new Attribute('xNome', 'José Ção');
 
                     expect((string) $sut)->toBe('xNome="José Ção"');
