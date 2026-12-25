@@ -451,7 +451,7 @@ describe('DFeElement', function () {
                 expect((string) $this->sut)->toBe(
                     '<FakeSeq fakeAttr="fakeValue" otherAttr="otherValue"><FakeTag>firstValue</FakeTag><FakeOther>secondValue</FakeOther></FakeSeq>'
                 );
-            })->skip();
+            });
 
             test('Should place a child assigned after parse on its sequence position', function () {
                 $element = new Element;
