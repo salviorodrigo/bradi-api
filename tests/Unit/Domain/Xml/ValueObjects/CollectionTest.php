@@ -396,5 +396,16 @@ describe('Collection', function () {
                 expect($sut->getKeys())->toBe(['id', 'status']);
             });
         });
+
+        describe('getItemIndex()', function () {
+            test('Should throw when private lookup target does not exist', function () {
+                $sut = new Collection('attributes', Attribute::class);
+                $reflection = new ReflectionClass(Collection::class);
+                $method = $reflection->getMethod('getItemIndex');
+
+                expect(fn () => $method->invoke($sut, new Attribute('id', '10')))
+                    ->toThrow(InvalidArgumentException::class, 'Item does not exist in the collection.');
+            });
+        });
     });
 });
