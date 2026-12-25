@@ -476,7 +476,7 @@ describe('DFeElement', function () {
                 expect((string) $this->sut)->toBe(
                     '<FakeSeq><FakeTag>firstValue</FakeTag><FakeOther>secondValue</FakeOther><unmapped>keep</unmapped></FakeSeq>'
                 );
-            })->skip();
+            });
 
             test('Should keep insertion order when the class declares no sequence', function () {
                 $element = new Element;
