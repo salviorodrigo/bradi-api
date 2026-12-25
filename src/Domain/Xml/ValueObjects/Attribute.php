@@ -16,7 +16,7 @@ class Attribute
     public function registerIn(Element $element): void
     {
         if (! isset($element->attributes)) {
-            $element->attributes = new Collection($element->name, Attribute::class);
+            $element->attributes = new Collection('attributes', Attribute::class);
         }
 
         if ($element->attributes->exists($this)) {

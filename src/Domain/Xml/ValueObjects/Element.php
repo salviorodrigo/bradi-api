@@ -81,7 +81,7 @@ class Element
     public function registerIn(Element $element): void
     {
         if (! isset($element->children)) {
-            $element->children = new Collection($element->name, Element::class);
+            $element->children = new Collection('children', Element::class);
         }
 
         if ($element->children->exists($this)) {
