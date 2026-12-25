@@ -93,6 +93,17 @@ describe('XmlStringIterator', function () {
             ]);
         });
 
+        test('list supports self-closing tags', function () {
+            $this->sut->loadFrom('<root><item id="1"/><item>2</item></root>');
+
+            $items = iterator_to_array($this->sut->list('item'));
+
+            expect($items)->toBe([
+                '<item id="1"/>',
+                '<item>2</item>',
+            ]);
+        });
+
         test('list with empty tag name yields no records', function () {
             $items = iterator_to_array($this->sut->list(''));
 
@@ -163,6 +174,13 @@ describe('XmlStringIterator', function () {
             expect($this->sut->textContent)->toBe('');
             expect($this->sut->value)->toBe('');
         });
+
+        test('textContent and value are empty for self-closing tag with trailing space', function () {
+            $this->sut->loadFrom('<item id="1" />');
+
+            expect($this->sut->textContent)->toBe('')
+                ->and($this->sut->value)->toBe('');
+        });
     });
 
     describe('regression scenarios', function () {
@@ -174,8 +192,9 @@ describe('XmlStringIterator', function () {
         test('keeps non-self-closing tag even when attribute contains slash', function () {
             $this->sut->loadFrom('<root path="c:/folder">ok</root>');
 
-            expect($this->sut->textContent)->toBe('ok');
-            expect($this->sut->value)->toBe('ok');
+            expect($this->sut->textContent)->toBe('ok')
+                ->and($this->sut->value)->toBe('ok')
+                ->and($this->sut->attributes)->toBe(['path' => 'c:/folder']);
         });
 
         test('handles nested tags with the same name when listing children tag from root', function () {
