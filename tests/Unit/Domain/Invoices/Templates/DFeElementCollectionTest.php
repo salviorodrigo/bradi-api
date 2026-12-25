@@ -16,8 +16,9 @@ describe('DFeElementCollection', function () {
     });
 
     test('Should be declared as abstract', function () {
-        $sut = new ReflectionClass(DFeElementCollection::class);
-        expect($sut->isAbstract())->toBeTrue();
+        $classReflection = new ReflectionClass(DFeElementCollection::class);
+
+        expect($classReflection->isAbstract())->toBeTrue();
     });
 
     describe('::__construct()', function () {
@@ -63,12 +64,13 @@ describe('DFeElementCollection', function () {
                 $this->fail(json_encode($elementParsingResult->getError()));
             }
 
-            $sutParsingResult = $this->sut->parse($parentElement);
-            expect($sutParsingResult)->toBeInstanceOf(Result::class);
-            if ($sutParsingResult->isSuccess()) {
-                $this->fail(json_encode($sutParsingResult->getData()));
+            $parseResult = $this->sut->parse($parentElement);
+            expect($parseResult)->toBeInstanceOf(Result::class);
+            if ($parseResult->isSuccess()) {
+                $this->fail(json_encode($parseResult->getData()));
             }
-            expect($sutParsingResult->isFailure())->toBeTruthy();
+
+            expect($parseResult->isFailure())->toBeTrue();
         });
 
         test('Should succeed parsing a parent element with a single sut element', function () {
@@ -79,16 +81,16 @@ describe('DFeElementCollection', function () {
                 $this->fail(json_encode($elementParsingResult->getError()));
             }
 
-            $sutParsingResult = $this->sut->parse($parentElement);
-            expect($sutParsingResult)->toBeInstanceOf(Result::class);
-            if ($sutParsingResult->isFailure()) {
-                $this->fail(json_encode($sutParsingResult->getError()));
+            $parseResult = $this->sut->parse($parentElement);
+            expect($parseResult)->toBeInstanceOf(Result::class);
+            if ($parseResult->isFailure()) {
+                $this->fail(json_encode($parseResult->getError()));
             }
 
-            expect($sutParsingResult->getData())->toBe($this->sut);
-            expect(count($this->sut->collection))->toBe(1);
-            expect($this->sut->collection[0])->toBeInstanceOf(FakeDFeElement::class);
-            expect($this->sut->collection[0]->value)->toBe('first');
+            expect($parseResult->getData())->toBe($this->sut)
+                ->and(count($this->sut->collection))->toBe(1)
+                ->and($this->sut->collection[0])->toBeInstanceOf(FakeDFeElement::class)
+                ->and($this->sut->collection[0]->value)->toBe('first');
         });
 
         test('Should succeed parsing a parent element with many sut elements', function () {
@@ -99,17 +101,17 @@ describe('DFeElementCollection', function () {
                 $this->fail(json_encode($elementParsingResult->getError()));
             }
 
-            $sutParsingResult = $this->sut->parse($parentElement);
-            expect($sutParsingResult)->toBeInstanceOf(Result::class);
-            if ($sutParsingResult->isFailure()) {
-                $this->fail(json_encode($sutParsingResult->getError()));
+            $parseResult = $this->sut->parse($parentElement);
+            expect($parseResult)->toBeInstanceOf(Result::class);
+            if ($parseResult->isFailure()) {
+                $this->fail(json_encode($parseResult->getError()));
             }
 
-            expect(count($this->sut->collection))->toBe(2);
-            expect($this->sut->collection[0])->toBeInstanceOf(FakeDFeElement::class);
-            expect($this->sut->collection[1])->toBeInstanceOf(FakeDFeElement::class);
-            expect($this->sut->collection[0]->value)->toBe('first');
-            expect($this->sut->collection[1]->value)->toBe('second');
+            expect(count($this->sut->collection))->toBe(2)
+                ->and($this->sut->collection[0])->toBeInstanceOf(FakeDFeElement::class)
+                ->and($this->sut->collection[1])->toBeInstanceOf(FakeDFeElement::class)
+                ->and($this->sut->collection[0]->value)->toBe('first')
+                ->and($this->sut->collection[1]->value)->toBe('second');
         });
 
         test('Should prefix the parent field URI on every parsed item', function () {
@@ -119,10 +121,10 @@ describe('DFeElementCollection', function () {
             if ($elementParsingResult->isFailure()) {
                 $this->fail(json_encode($elementParsingResult->getError()));
             }
-            $sutParsingResult = $this->sut->parse($parentElement);
-            expect($sutParsingResult)->toBeInstanceOf(Result::class);
-            if ($sutParsingResult->isFailure()) {
-                $this->fail(json_encode($sutParsingResult->getError()));
+            $parseResult = $this->sut->parse($parentElement);
+            expect($parseResult)->toBeInstanceOf(Result::class);
+            if ($parseResult->isFailure()) {
+                $this->fail(json_encode($parseResult->getError()));
             }
             expect($this->sut->collection[0]->fieldURI)->toBe('FakeTag.FakeTag');
         });
@@ -136,14 +138,14 @@ describe('DFeElementCollection', function () {
                 $this->fail(json_encode($elementParsingResult->getError()));
             }
 
-            $sutParsingResult = $this->sut->parse($parentElement);
-            expect($sutParsingResult)->toBeInstanceOf(Result::class);
-            if ($sutParsingResult->isFailure()) {
-                $this->fail(json_encode($sutParsingResult->getError()));
+            $parseResult = $this->sut->parse($parentElement);
+            expect($parseResult)->toBeInstanceOf(Result::class);
+            if ($parseResult->isFailure()) {
+                $this->fail(json_encode($parseResult->getError()));
             }
 
-            expect(count($this->sut->collection))->toBe(1);
-            expect($this->sut->collection[0]->value)->toBe('first');
+            expect(count($this->sut->collection))->toBe(1)
+                ->and($this->sut->collection[0]->value)->toBe('first');
         });
     });
 
@@ -154,9 +156,9 @@ describe('DFeElementCollection', function () {
 
             $this->sut->add($element);
 
-            expect($this->sut->collection)->toHaveCount(1);
-            expect($this->sut->collection[0])->toBe($element);
-            expect($this->sut->toString())->toBe('<FakeTag>first</FakeTag>');
+            expect($this->sut->collection)->toHaveCount(1)
+                ->and($this->sut->collection[0])->toBe($element)
+                ->and($this->sut->toString())->toBe('<FakeTag>first</FakeTag>');
         });
 
         test('Should reject the same DFeElement instance more than once', function () {
