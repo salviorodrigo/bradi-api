@@ -76,6 +76,8 @@ abstract class DFeElementCollection
 
     final public function toString(): string
     {
+        $this->sync();
+
         if (isset($this->source) === false) {
             return '';
         }
@@ -85,6 +87,31 @@ abstract class DFeElementCollection
             fn (string $xmlString, Element $source) => $xmlString . (string) $source,
             ''
         );
+    }
+
+    public function sync(): void
+    {
+        if (! isset($this->source) && count($this->collection) === 0) {
+            return;
+        }
+
+        if (! isset($this->source)) {
+            $this->source = new Element;
+            $this->source->name = (static::BASE_CLASS)::FIELD_NAME;
+        }
+
+        foreach ($this->sourceCollection as $sourceElement) {
+            $this->source->remove($sourceElement);
+        }
+
+        foreach ($this->collection as $element) {
+            $sourceElement = $element->toXML();
+            if ($sourceElement === null) {
+                continue;
+            }
+
+            $this->source->add($sourceElement);
+        }
     }
 
     public function add(DFeElement $element): void
@@ -104,6 +131,8 @@ abstract class DFeElementCollection
         if ($sourceElement !== null) {
             $this->source->add($sourceElement);
         }
+
+        $this->sync();
     }
 
     public function exists(DFeElement $element): bool
