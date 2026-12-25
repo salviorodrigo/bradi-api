@@ -172,6 +172,29 @@ describe('DFeElementCollection', function () {
         });
     });
 
+    describe('::sync()', function () {
+        test('Should reflect child value changes when serializing after add', function () {
+            $element = new FakeDFeElement;
+            $element->value = 'first';
+            $this->sut->add($element);
+
+            $element->value = 'updated';
+
+            expect($this->sut->toString())->toBe('<FakeTag>updated</FakeTag>');
+        });
+
+        test('Should keep an empty child node when the child source remains initialized', function () {
+            $element = new FakeDFeElement;
+            $element->value = 'first';
+            $this->sut->add($element);
+
+            $element->value = null;
+            $this->sut->sync();
+
+            expect($this->sut->toString())->toBe('<FakeTag/>');
+        });
+    });
+
     describe('::__toString()', function () {
         test('Should serialize every item of the collection in order', function () {
             $candidate = '<parentElement><FakeTag>first</FakeTag><WrongTag>second</WrongTag></parentElement>';
