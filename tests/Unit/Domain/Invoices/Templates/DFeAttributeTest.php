@@ -6,6 +6,7 @@ use BradiApi\Domain\Common\ValueObjects\Result;
 use BradiApi\Domain\Invoices\Templates\DFeAttribute;
 use BradiApi\Domain\Xml\ValueObjects\Attribute;
 use BradiApi\Tests\Doubles\Domain\Invoices\NFe\FakeDFeAttribute;
+use BradiApi\Tests\Doubles\Domain\Invoices\NFe\FakeDFeAttributeWithFailingValueValidator;
 use BradiApi\Tests\Doubles\Domain\Invoices\NFe\FakeDFeAttributeWithoutFieldName;
 use BradiApi\Tests\TestCase;
 
@@ -15,15 +16,17 @@ describe('DFeAttribute', function () {
         $this->sut = new FakeDFeAttribute('parentTag');
     });
 
-    test('Should succeed if is declared', function () {
-        $nameSpace = 'BradiApi\Domain\Invoices\Templates';
-        $sut = $nameSpace . '\\DFeAttribute';
-        expect(class_exists($sut))->toBeTrue();
+    test('Should be declared', function () {
+        $namespace = 'BradiApi\Domain\Invoices\Templates';
+        $attributeClass = $namespace . '\\DFeAttribute';
+
+        expect(class_exists($attributeClass))->toBeTrue();
     });
 
     test('Should be declared as abstract', function () {
-        $sut = new ReflectionClass(DFeAttribute::class);
-        expect($sut->isAbstract())->toBeTrue();
+        $classReflection = new ReflectionClass(DFeAttribute::class);
+
+        expect($classReflection->isAbstract())->toBeTrue();
     });
 
     describe('properties', function () {
@@ -46,9 +49,10 @@ describe('DFeAttribute', function () {
 
             test('Should be a readonly string', function () {
                 $reflection = new ReflectionClass(DFeAttribute::class);
-                $sut = $reflection->getProperty('fieldURI');
-                expect($sut->getType()->getName())->toBe('string');
-                expect($sut->isReadOnly())->toBeTrue();
+                $fieldUriProperty = $reflection->getProperty('fieldURI');
+
+                expect($fieldUriProperty->getType()->getName())->toBe('string')
+                    ->and($fieldUriProperty->isReadOnly())->toBeTrue();
             });
         });
 
@@ -59,9 +63,10 @@ describe('DFeAttribute', function () {
 
             test('Should be a nullable string', function () {
                 $reflection = new ReflectionClass(DFeAttribute::class);
-                $sut = $reflection->getProperty('value')->getType();
-                expect($sut->getName())->toBe('string');
-                expect($sut->allowsNull())->toBeTrue();
+                $valueType = $reflection->getProperty('value')->getType();
+
+                expect($valueType->getName())->toBe('string')
+                    ->and($valueType->allowsNull())->toBeTrue();
             });
 
             test('Should propagate the assigned value to the source attribute', function () {
@@ -132,20 +137,29 @@ describe('DFeAttribute', function () {
             test('Should return a successful Result holding itself', function () {
                 $attribute = new Attribute('fakeAttr', 'ABC123');
 
-                $parsingResponse = $this->sut->parse($attribute);
+                $parseResult = $this->sut->parse($attribute);
 
-                expect($parsingResponse)->toBeInstanceOf(Result::class);
-                expect($parsingResponse->isSuccess())->toBeTrue();
-                expect($parsingResponse->getData())->toBe($this->sut);
+                expect($parseResult)->toBeInstanceOf(Result::class)
+                    ->and($parseResult->isSuccess())->toBeTrue()
+                    ->and($parseResult->getData())->toBe($this->sut);
             });
 
             test('Should return a failure Result when the attribute key does not match', function () {
                 $attribute = new Attribute('wrongKey', 'ABC123');
 
-                $parsingResponse = $this->sut->parse($attribute);
+                $parseResult = $this->sut->parse($attribute);
 
-                expect($parsingResponse)->toBeInstanceOf(Result::class);
-                expect($parsingResponse->isFailure())->toBeTrue();
+                expect($parseResult)->toBeInstanceOf(Result::class)
+                    ->and($parseResult->isFailure())->toBeTrue();
+            });
+
+            test('Should return a failure Result when a value validator fails', function () {
+                $sut = new FakeDFeAttributeWithFailingValueValidator('parentTag');
+                $attribute = new Attribute('fakeAttr', 'ABC123');
+
+                $parseResult = $sut->parse($attribute);
+
+                expect($parseResult->isFailure())->toBeTrue();
             });
         });
 
