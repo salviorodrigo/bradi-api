@@ -465,7 +465,7 @@ describe('DFeElement', function () {
                 expect((string) $this->sut)->toBe(
                     '<FakeSeq><FakeTag>firstValue</FakeTag><FakeOther>secondValue</FakeOther></FakeSeq>'
                 );
-            })->skip();
+            });
 
             test('Should keep tags that are not on the sequence at the end', function () {
                 $element = new Element;
