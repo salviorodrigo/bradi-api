@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use BradiApi\Domain\Xml\ValueObjects\Attribute;
+use BradiApi\Domain\Xml\ValueObjects\Element;
 
 describe('Attribute', function () {
     test('Should be declared', function () {
@@ -95,6 +96,55 @@ describe('Attribute', function () {
                 $sut = new Attribute('id', '');
 
                 expect($sut->value)->toBe('');
+            });
+        });
+
+        describe('registerIn()', function () {
+            test('Should initialize attributes collection when it is missing', function () {
+                $element = new Element;
+                $element->name = 'root';
+                unset($element->attributes);
+
+                $sut = new Attribute('id', '10');
+                $sut->registerIn($element);
+
+                expect(isset($element->attributes))->toBeTrue()
+                    ->and($element->attributes->count())->toBe(1)
+                    ->and($element->id)->toBe($sut);
+            });
+        });
+
+        describe('detachFrom()', function () {
+            test('Should throw when attributes collection does not exist', function () {
+                $element = new Element;
+                $element->name = 'root';
+                unset($element->attributes);
+
+                $sut = new Attribute('id', '10');
+
+                expect(fn () => $sut->detachFrom($element))
+                    ->toThrow(InvalidArgumentException::class, 'Attribute collection does not exist.');
+            });
+
+            test('Should throw when attribute name is not set in the collection', function () {
+                $element = new Element;
+                $element->name = 'root';
+                $sut = new Attribute('id', '10');
+
+                expect(fn () => $sut->detachFrom($element))
+                    ->toThrow(InvalidArgumentException::class, 'Attribute is not set in the attributes collection.');
+            });
+
+            test('Should throw when attribute instance is not present in the collection', function () {
+                $element = new Element;
+                $element->name = 'root';
+                $existing = new Attribute('id', '10');
+                $element->add($existing);
+
+                $sut = new Attribute('id', '10');
+
+                expect(fn () => $sut->detachFrom($element))
+                    ->toThrow(InvalidArgumentException::class, 'Attribute is not present in the attributes collection.');
             });
         });
 
