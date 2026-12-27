@@ -219,8 +219,8 @@ describe('DFeElement', function () {
         });
 
         describe('toXML()', function () {
-            test('Should return null when there is no value and no child data', function () {
-                expect($this->sut->toXML())->toBeNull();
+            test('Should return an empty Element when there is no value and no child data', function () {
+                expect($this->sut->toXML())->toBeInstanceOf(Element::class);
             });
 
             test('Should return an element named after FIELD_NAME once a value is assigned', function () {
@@ -250,8 +250,8 @@ describe('DFeElement', function () {
         });
 
         describe('__toString()', function () {
-            test('Should return an empty string when there is no value and no child data', function () {
-                expect((string) $this->sut)->toBe('');
+            test('Should return an self close xml string when there is no value and no child data', function () {
+                expect((string) $this->sut)->toBe('<FakeTag/>');
             });
 
             test('Should serialize xml string from cache when already set', function () {
@@ -367,12 +367,12 @@ describe('DFeElement', function () {
                 expect((string) $sut)->toBe('<FakeGroup fakeAttr="CHANGED"><FakeTag>childValue</FakeTag></FakeGroup>');
             });
 
-            test('Should skip a child that is initialized but has no data', function () {
+            test('Should return a child as self-closed tag when it is initialized but has no data', function () {
                 $sut = new FakeDFeElement;
                 $sut->value = 'parentValue';
                 $sut->childElement = new FakeDFeElement;
 
-                expect((string) $sut)->toBe('<FakeTag>parentValue</FakeTag>');
+                expect((string) $sut)->toBe('<FakeTag>parentValue<FakeTag/></FakeTag>');
             });
 
             test('Should skip optional child when not initialized', function () {

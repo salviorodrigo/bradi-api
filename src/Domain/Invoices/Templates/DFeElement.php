@@ -156,12 +156,6 @@ abstract class DFeElement
 
     private function initSource(): void
     {
-        if (! $this->hasChildData() && ! isset($this->value)) {
-            $this->source = null;
-
-            return;
-        }
-
         $this->source = new Element;
         $this->source->name = static::FIELD_NAME;
         if (isset($this->value)) {
@@ -216,15 +210,10 @@ abstract class DFeElement
     private function sync(): void
     {
         if (! isset($this->source)) {
-            if (! isset($this->value) && ! $this->hasChildData()) {
-                return;
-            }
-
             $this->initSource();
         }
 
-        $propsMetadata = $this->listChildElements();
-        foreach ($propsMetadata as $property) {
+        foreach ($this->listChildElements() as $property) {
             $childSource = $property->isSet ? $this->{$property->name}->toXML() : null;
 
             if ($childSource === null) {
