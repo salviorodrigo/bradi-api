@@ -45,21 +45,19 @@ abstract class DFeElement
         $this->validationService = new ValidationService($this->fieldURI);
     }
 
+    final public function isValid(): Result
+    {
+        $this->sync();
+
+        return $this->validateElement($this->source);
+    }
+
     /** @return Result<DFeElement|ApiError> */
     final public function parse(Element $element): Result
     {
-        $validationSteps = [
-            fn ($candidate) => $this->validateRootTag($candidate),
-            fn ($candidate) => $this->validateTagAttributes($candidate),
-            fn ($candidate) => $this->validateTagElements($candidate),
-            fn ($candidate) => $this->validateTagValue($candidate),
-        ];
-
-        foreach ($validationSteps as $validationService) {
-            $validationResult = $validationService($element);
-            if ($validationResult->isFailure()) {
-                return $validationResult;
-            }
+        $validationResult = $this->validateElement($element);
+        if ($validationResult->isFailure()) {
+            return $validationResult;
         }
 
         $hydrateResult = $this->hydrate($element);
@@ -93,8 +91,27 @@ abstract class DFeElement
     /** @return array<Validator> */
     abstract protected function tagElementsValidators(): array;
 
+    private function validateElement(Element $element): Result
+    {
+        $validationSteps = [
+            fn ($candidate) => $this->validateRootTag($candidate),
+            fn ($candidate) => $this->validateTagAttributes($candidate),
+            fn ($candidate) => $this->validateTagElements($candidate),
+            fn ($candidate) => $this->validateTagValue($candidate),
+        ];
+
+        foreach ($validationSteps as $validationService) {
+            $validationResult = $validationService($element);
+            if ($validationResult->isFailure()) {
+                return $validationResult;
+            }
+        }
+
+        return Result::makeSuccess(null);
+    }
+
     /** @return Result<null|ApiError> */
-    final protected function validateRootTag(Element $element): Result
+    private function validateRootTag(Element $element): Result
     {
         $this->validationService->reset();
         $this->validationService->addValidator(new RootTagValidator(static::FIELD_NAME));
@@ -104,7 +121,7 @@ abstract class DFeElement
     }
 
     /** @return Result<null|ApiError> */
-    final protected function validateTagValue(Element $element): Result
+    private function validateTagValue(Element $element): Result
     {
         $candidate = $element->value ?? '';
         $this->validationService->reset();
@@ -116,7 +133,7 @@ abstract class DFeElement
     }
 
     /** @return Result<null|ApiError> */
-    final protected function validateTagAttributes(Element $element): Result
+    private function validateTagAttributes(Element $element): Result
     {
         $this->validationService->reset();
         foreach ($this->tagAttributesValidators() as $validator) {
@@ -127,7 +144,7 @@ abstract class DFeElement
     }
 
     /**  @return Result<null|ApiError> */
-    final protected function validateTagElements(Element $element): Result
+    private function validateTagElements(Element $element): Result
     {
         $this->validationService->reset();
         foreach ($this->tagElementsValidators() as $validator) {
