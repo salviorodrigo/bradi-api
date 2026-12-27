@@ -6,6 +6,8 @@ use BradiApi\Domain\Common\ValueObjects\Result;
 use BradiApi\Domain\Invoices\Templates\DFeElement;
 use BradiApi\Domain\Xml\ValueObjects\Element;
 use BradiApi\Tests\Doubles\Domain\Invoices\NFe\FakeDFeAttribute;
+use BradiApi\Tests\Doubles\Domain\Invoices\NFe\FakeDFeAttributeWithFailingValueValidator;
+use BradiApi\Tests\Doubles\Domain\Invoices\NFe\FakeDFeAttributeWithRequiredValueValidator;
 use BradiApi\Tests\Doubles\Domain\Invoices\NFe\FakeDFeElement;
 use BradiApi\Tests\Doubles\Domain\Invoices\NFe\FakeDFeElementWithEmptyFieldName;
 use BradiApi\Tests\Doubles\Domain\Invoices\NFe\FakeDFeElementWithFailingAttributesValidator;
@@ -13,7 +15,10 @@ use BradiApi\Tests\Doubles\Domain\Invoices\NFe\FakeDFeElementWithFailingElements
 use BradiApi\Tests\Doubles\Domain\Invoices\NFe\FakeDFeElementWithFailingValueValidator;
 use BradiApi\Tests\Doubles\Domain\Invoices\NFe\FakeDFeElementWithoutFieldName;
 use BradiApi\Tests\Doubles\Domain\Invoices\NFe\FakeDFeGroupWithAttribute;
+use BradiApi\Tests\Doubles\Domain\Invoices\NFe\FakeDFeGroupWithFailingAttribute;
 use BradiApi\Tests\Doubles\Domain\Invoices\NFe\FakeDFeGroupWithFailingChild;
+use BradiApi\Tests\Doubles\Domain\Invoices\NFe\FakeDFeGroupWithFailingParentAndChildren;
+use BradiApi\Tests\Doubles\Domain\Invoices\NFe\FakeDFeGroupWithRequiredAttribute;
 use BradiApi\Tests\Doubles\Domain\Invoices\NFe\FakeDFeSequenceGroup;
 use BradiApi\Tests\Doubles\Domain\Invoices\NFe\FakeOtherDFeAttribute;
 use BradiApi\Tests\Doubles\Domain\Invoices\NFe\FakeOtherDFeElement;
@@ -215,6 +220,107 @@ describe('DFeElement', function () {
 
                 expect($parsingResponse)->toBeInstanceOf(Result::class)
                     ->and($parsingResponse->isFailure())->toBeTrue();
+            });
+        });
+
+        describe('isValid()', function () {
+            test('Should return success for a valid element with no children set', function () {
+                $this->sut->value = 'hello';
+
+                $validationResult = $this->sut->isValid();
+
+                expect($validationResult->isSuccess())->toBeTrue()
+                    ->and($validationResult->hasValue())->toBeFalse();
+            });
+
+            test('Should return success for an empty element when concrete validators allow it', function () {
+                $validationResult = $this->sut->isValid();
+
+                expect($validationResult->isSuccess())->toBeTrue();
+            });
+
+            test('Should return failure when parent validators fail', function () {
+                $sut = new FakeDFeElementWithFailingValueValidator;
+
+                $validationResult = $sut->isValid();
+
+                expect($validationResult->isFailure())->toBeTrue()
+                    ->and($validationResult->getError()->details[0]->field)->toBe('FailingTag')
+                    ->and($validationResult->getError()->details[0]->messages)->toContain('Invalid value.');
+            });
+
+            test('Should propagate child element validation failures', function () {
+                $sut = new FakeDFeGroupWithFailingChild;
+                $sut->failingChild = new FakeDFeElementWithFailingValueValidator($sut->fieldURI);
+
+                $validationResult = $sut->isValid();
+
+                expect($validationResult->isFailure())->toBeTrue()
+                    ->and($validationResult->getError()->details[0]->field)->toBe('FailGroup.FailingTag')
+                    ->and($validationResult->getError()->details[0]->messages)->toContain('Invalid value.');
+            });
+
+            test('Should propagate child attribute validation failures', function () {
+                $sut = new FakeDFeGroupWithFailingAttribute;
+                $sut->failingAttribute = new FakeDFeAttributeWithFailingValueValidator($sut->fieldURI);
+                $sut->failingAttribute->value = 'ABC123';
+
+                $validationResult = $sut->isValid();
+
+                expect($validationResult->isFailure())->toBeTrue()
+                    ->and($validationResult->getError()->details[0]->field)->toBe('FailAttributeGroup.fakeAttr')
+                    ->and($validationResult->getError()->details[0]->messages)->toContain('Invalid value.');
+            });
+
+            test('Should aggregate parent and child failures into one ApiError', function () {
+                $sut = new FakeDFeGroupWithFailingParentAndChildren;
+                $sut->failingChild = new FakeDFeElementWithFailingValueValidator($sut->fieldURI);
+                $sut->failingAttribute = new FakeDFeAttributeWithFailingValueValidator($sut->fieldURI);
+
+                $validationResult = $sut->isValid();
+                $errorDetails = $validationResult->getError()->details;
+                $errorFields = array_map(fn ($detail) => $detail->field, $errorDetails);
+
+                expect($validationResult->isFailure())->toBeTrue()
+                    ->and($errorFields)->toContain('FailAllGroup')
+                    ->and($errorFields)->toContain('FailAllGroup.fakeAttr')
+                    ->and($errorFields)->toContain('FailAllGroup.FailingTag')
+                    ->and($errorDetails)->toHaveCount(3);
+            });
+
+            test('Should ignore optional children when they are not initialized or null', function () {
+                $sut = new FakeDFeSequenceGroup;
+                $sut->fakeAttr = null;
+                $sut->first = null;
+
+                $validationResult = $sut->isValid();
+
+                expect($validationResult->isSuccess())->toBeTrue();
+            });
+
+            test('Should validate the latest assigned child values after parsing', function () {
+                $element = new Element;
+                $element->parse('<FailGroup/>');
+                $sut = new FakeDFeGroupWithFailingChild;
+                $sut->parse($element);
+                $sut->failingChild = new FakeDFeElementWithFailingValueValidator($sut->fieldURI);
+
+                $validationResult = $sut->isValid();
+
+                expect($validationResult->isFailure())->toBeTrue()
+                    ->and($validationResult->getError()->details[0]->field)->toBe('FailGroup.FailingTag');
+            });
+
+            test('Should propagate required-value attribute failures from child classes', function () {
+                $sut = new FakeDFeGroupWithRequiredAttribute;
+                $sut->requiredAttribute = new FakeDFeAttributeWithRequiredValueValidator($sut->fieldURI);
+                $sut->requiredAttribute->value = '';
+
+                $validationResult = $sut->isValid();
+
+                expect($validationResult->isFailure())->toBeTrue()
+                    ->and($validationResult->getError()->details[0]->field)->toBe('RequiredAttributeGroup.requiredAttr')
+                    ->and($validationResult->getError()->details[0]->messages)->toContain('cannot be null.');
             });
         });
 
