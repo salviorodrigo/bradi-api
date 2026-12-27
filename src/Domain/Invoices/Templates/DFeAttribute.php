@@ -43,19 +43,19 @@ abstract class DFeAttribute
         $this->validationService = new ValidationService($this->fieldURI);
     }
 
+    final public function isValid(): Result
+    {
+        $this->sync();
+
+        return $this->validateAttribute($this->source);
+    }
+
     /** @return Result<DFeAttribute|ApiError> */
     final public function parse(Attribute $attribute): Result
     {
-        $validationSteps = [
-            fn ($candidate) => $this->validateAttributeKey($candidate),
-            fn ($candidate) => $this->validateAttributeValue($candidate),
-        ];
-
-        foreach ($validationSteps as $validationService) {
-            $validationResult = $validationService($attribute);
-            if ($validationResult->isFailure()) {
-                return $validationResult;
-            }
+        $validationResult = $this->validateAttribute($attribute);
+        if ($validationResult->isFailure()) {
+            return $validationResult;
         }
 
         $hydrateResult = $this->hydrate($attribute);
@@ -83,8 +83,25 @@ abstract class DFeAttribute
     /** @return array<Validator> */
     abstract protected function attributeValueValidators(): array;
 
+    private function validateAttribute(?Attribute $attribute): Result
+    {
+        $validationSteps = [
+            fn ($candidate) => $this->validateAttributeKey($candidate),
+            fn ($candidate) => $this->validateAttributeValue($candidate),
+        ];
+
+        foreach ($validationSteps as $validationService) {
+            $validationResult = $validationService($attribute);
+            if ($validationResult->isFailure()) {
+                return $validationResult;
+            }
+        }
+
+        return Result::makeSuccess(null);
+    }
+
     /** @return Result<null|ApiError> */
-    final protected function validateAttributeKey(Attribute $attribute): Result
+    private function validateAttributeKey(Attribute $attribute): Result
     {
         $this->validationService->reset();
         $this->validationService->addValidator(new AttributeKeyValidator(static::FIELD_NAME));
@@ -93,7 +110,7 @@ abstract class DFeAttribute
     }
 
     /** @return Result<null|ApiError> */
-    final protected function validateAttributeValue(Attribute $attribute): Result
+    private function validateAttributeValue(Attribute $attribute): Result
     {
         $candidate = $attribute->value;
         $this->validationService->reset();
@@ -120,12 +137,6 @@ abstract class DFeAttribute
 
     private function sync(): void
     {
-        if (! isset($this->value) || $this->value === '') {
-            $this->source = null;
-
-            return;
-        }
-
         if (! isset($this->source)) {
             $this->initSource();
 

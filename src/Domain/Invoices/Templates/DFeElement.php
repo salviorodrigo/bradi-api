@@ -48,8 +48,33 @@ abstract class DFeElement
     final public function isValid(): Result
     {
         $this->sync();
+        $errors = [];
 
-        return $this->validateElement($this->source);
+        $validationResult = $this->validateElement($this->source);
+        if ($validationResult->isFailure()) {
+            $errors[] = $validationResult->getError();
+        }
+
+        foreach ($this->listChildElements() as $property) {
+            if ($property->isSet) {
+                $validationResult = $this->{$property->name}->isValid();
+                if ($validationResult->isFailure()) {
+                    $errors[] = $validationResult->getError();
+                }
+            }
+        }
+
+        if (! empty($errors)) {
+            $firstError = array_shift($errors);
+
+            return Result::makeFailure(
+                array_reduce($errors, function ($carry, $error) {
+                    return $carry->merge($error);
+                }, $firstError)
+            );
+        }
+
+        return Result::makeSuccess(null);
     }
 
     /** @return Result<DFeElement|ApiError> */
