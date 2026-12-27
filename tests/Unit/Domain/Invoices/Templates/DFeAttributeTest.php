@@ -8,6 +8,8 @@ use BradiApi\Domain\Xml\ValueObjects\Attribute;
 use BradiApi\Tests\Doubles\Domain\Invoices\NFe\FakeDFeAttribute;
 use BradiApi\Tests\Doubles\Domain\Invoices\NFe\FakeDFeAttributeWithFailingValueValidator;
 use BradiApi\Tests\Doubles\Domain\Invoices\NFe\FakeDFeAttributeWithoutFieldName;
+use BradiApi\Tests\Doubles\Domain\Invoices\NFe\FakeDFeAttributeWithRequiredValueValidator;
+use BradiApi\Tests\Doubles\Domain\Invoices\NFe\FakeDFeGroupWithFailingAttribute;
 use BradiApi\Tests\TestCase;
 
 describe('DFeAttribute', function () {
@@ -82,20 +84,6 @@ describe('DFeAttribute', function () {
                 expect($this->sut->toXML()->value)->toBe('XYZ789');
             });
 
-            test('Should drop the source when the value is set to null', function () {
-                $this->sut->value = 'ABC123';
-                $this->sut->value = null;
-
-                expect($this->sut->toXML())->toBeNull();
-            });
-
-            test('Should drop the source when the value is set to an empty string', function () {
-                $this->sut->value = 'ABC123';
-                $this->sut->value = '';
-
-                expect($this->sut->toXML())->toBeNull();
-            });
-
             test('Should keep the source when the value is zero', function () {
                 $this->sut->value = '0';
 
@@ -163,9 +151,83 @@ describe('DFeAttribute', function () {
             });
         });
 
+        describe('isValid()', function () {
+            test('Should return a successful Result for a valid attribute', function () {
+                $this->sut->value = 'ABC123';
+
+                $validationResult = $this->sut->isValid();
+
+                expect($validationResult->isSuccess())->toBeTrue()
+                    ->and($validationResult->hasValue())->toBeFalse();
+            });
+
+            test('Should leave an empty value valid when the concrete class has no required validator', function () {
+                $validationResult = $this->sut->isValid();
+
+                expect($validationResult->isSuccess())->toBeTrue();
+            });
+
+            test('Should return a failure when a concrete value validator rejects the value', function () {
+                $sut = new FakeDFeAttributeWithFailingValueValidator('parentTag');
+                $sut->value = 'ABC123';
+
+                $validationResult = $sut->isValid();
+
+                expect($validationResult->isFailure())->toBeTrue()
+                    ->and($validationResult->getError()->details[0]->field)->toBe('parentTag.fakeAttr')
+                    ->and($validationResult->getError()->details[0]->messages)->toContain('Invalid value.');
+            });
+
+            test('Should use the latest value assigned after parsing', function () {
+                $attribute = new Attribute('fakeAttr', 'ORIGINAL');
+                $this->sut->parse($attribute);
+                $this->sut->value = 'CHANGED';
+
+                $this->sut->isValid();
+
+                expect($attribute->value)->toBe('CHANGED');
+            });
+
+            test('Should preserve the parsed attribute instance', function () {
+                $attribute = new Attribute('fakeAttr', 'ABC123');
+                $this->sut->parse($attribute);
+
+                $this->sut->isValid();
+
+                expect($this->sut->toXML())->toBe($attribute);
+            });
+
+            test('Should return a failure for empty values when the concrete class requires a value', function (?string $value) {
+                $sut = new FakeDFeAttributeWithRequiredValueValidator('parentTag');
+                $sut->value = $value;
+
+                $validationResult = $sut->isValid();
+
+                expect($validationResult->isFailure())->toBeTrue()
+                    ->and($validationResult->getError()->details[0]->field)->toBe('parentTag.requiredAttr')
+                    ->and($validationResult->getError()->details[0]->messages)->toContain('cannot be null.');
+            })->with([
+                'null' => null,
+                'empty string' => '',
+                'blank string' => '   ',
+            ]);
+
+            test('Should propagate attribute validation failures to the parent DFeElement', function () {
+                $sut = new FakeDFeGroupWithFailingAttribute;
+                $sut->failingAttribute = new FakeDFeAttributeWithFailingValueValidator($sut->fieldURI);
+                $sut->failingAttribute->value = 'ABC123';
+
+                $validationResult = $sut->isValid();
+
+                expect($validationResult->isFailure())->toBeTrue()
+                    ->and($validationResult->getError()->details[0]->field)->toBe('FailAttributeGroup.fakeAttr')
+                    ->and($validationResult->getError()->details[0]->messages)->toContain('Invalid value.');
+            });
+        });
+
         describe('toXML()', function () {
-            test('Should return null when the value was never assigned', function () {
-                expect($this->sut->toXML())->toBeNull();
+            test('Should return empty attribute when the value was never assigned', function () {
+                expect($this->sut->toXML())->toBeInstanceOf(Attribute::class);
             });
 
             test('Should return an attribute built from FIELD_NAME value and parent tag name', function () {
