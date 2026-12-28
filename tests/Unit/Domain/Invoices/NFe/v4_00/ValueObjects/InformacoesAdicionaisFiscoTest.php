@@ -45,43 +45,37 @@ describe('InformacoesAdicionaisFisco', function () {
         });
     });
 
-    $buildElement = function (string $xmlString): Element {
-        $element = new Element;
-        $element->parse($xmlString);
-
-        return $element;
-    };
-
-    $invokeValidation = function (string $methodName, Element $element) {
-        $additionalInfo = new InformacoesAdicionaisFisco('parentTag');
-        $validationMethod = new ReflectionMethod($additionalInfo, $methodName);
-
-        return $validationMethod->invoke($additionalInfo, $element);
-    };
-
-    describe('methods', function () use ($buildElement, $invokeValidation) {
-        describe('validateTagAttributes', function () use ($buildElement, $invokeValidation) {
-            test('Should fail if an attribute is provided', function () use ($buildElement, $invokeValidation) {
+    describe('methods', function () {
+        describe('validateTagAttributes', function () {
+            test('Should fail if an attribute is provided', function () {
                 $fieldName = InformacoesAdicionaisFisco::FIELD_NAME;
-                $validationResult = $invokeValidation('validateTagAttributes', $buildElement("<{$fieldName} attribute=\"aValue\"></{$fieldName}>"));
+                $validationResult = $this->invokeValidation(
+                    InformacoesAdicionaisFisco::class,
+                    'validateTagAttributes',
+                    "<{$fieldName} attribute=\"aValue\"></{$fieldName}>"
+                );
                 expect($validationResult->isFailure())->toBeTrue();
             });
         });
 
-        describe('validateTagElements', function () use ($buildElement, $invokeValidation) {
-            test('Should fail if an element is provided', function () use ($buildElement, $invokeValidation) {
+        describe('validateTagElements', function () {
+            test('Should fail if an element is provided', function () {
                 $fieldName = InformacoesAdicionaisFisco::FIELD_NAME;
-                $validationResult = $invokeValidation('validateTagElements', $buildElement("<{$fieldName}><unallowed/></{$fieldName}>"));
+                $validationResult = $this->invokeValidation(
+                    InformacoesAdicionaisFisco::class,
+                    'validateTagElements',
+                    "<{$fieldName}><unallowed/></{$fieldName}>"
+                );
                 expect($validationResult->isFailure())->toBeTrue();
             });
         });
 
-        describe('validateTagValue', function () use ($invokeValidation) {
-            test('Should succeed in border cases', function (string $candidate) use ($invokeValidation) {
+        describe('validateTagValue', function () {
+            test('Should succeed in border cases', function (string $candidate) {
                 $element = new Element;
                 $element->name = InformacoesAdicionaisFisco::FIELD_NAME;
                 $element->value = $candidate;
-                $validationResult = $invokeValidation('validateTagValue', $element);
+                $validationResult = $this->invokeValidation(InformacoesAdicionaisFisco::class, 'validateTagValue', $element);
 
                 expect($validationResult)
                     ->toBeInstanceOf(Result::class)
@@ -91,11 +85,11 @@ describe('InformacoesAdicionaisFisco', function () {
                 'max_length' => str_repeat('A', 2000),
             ]);
 
-            test('Should fail if an invalid value is provided', function (mixed $candidate) use ($invokeValidation) {
+            test('Should fail if an invalid value is provided', function (mixed $candidate) {
                 $element = new Element;
                 $element->name = InformacoesAdicionaisFisco::FIELD_NAME;
                 $element->value = $candidate;
-                $validationResult = $invokeValidation('validateTagValue', $element);
+                $validationResult = $this->invokeValidation(InformacoesAdicionaisFisco::class, 'validateTagValue', $element);
 
                 expect($validationResult->isFailure())->toBeTrue();
             })->with([

@@ -11,7 +11,20 @@ require __DIR__ . '/../vendor/autoload.php';
 |
 */
 
-pest()->extend(\BradiApi\Tests\TestCase::class)->in('Feature', 'Unit');
+pest()->extend(\BradiApi\Tests\TestCase::class)->in(
+    'Feature',
+    'Unit/Common',
+    'Unit/Domain/Common',
+    'Unit/Infra'
+);
+pest()->extend(\BradiApi\Tests\InvoicesTestCase::class)->in(
+    'Unit/Domain/Invoices/NFe',
+    'Unit/Domain/Invoices/Templates'
+);
+pest()->extend(\BradiApi\Tests\XmlTestCase::class)->in(
+    'Unit/Domain/Invoices/Validators',
+    'Unit/Domain/Xml'
+);
 
 /*
 |--------------------------------------------------------------------------
