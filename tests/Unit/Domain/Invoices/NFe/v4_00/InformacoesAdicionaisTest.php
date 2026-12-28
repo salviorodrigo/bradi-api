@@ -62,7 +62,7 @@ describe('InformacoesAdicionais', function () {
                 $sut = $reflectedProperty->getType();
                 expect($sut->allowsNull())->toBeTrue();
             });
-        })->skip();
+        });
 
         describe('$infCpl', function () {
             test('Should be declared', function () {
