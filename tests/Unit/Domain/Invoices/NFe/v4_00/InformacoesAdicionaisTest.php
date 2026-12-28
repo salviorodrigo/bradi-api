@@ -83,7 +83,7 @@ describe('InformacoesAdicionais', function () {
                 $sut = $reflectedProperty->getType();
                 expect($sut->allowsNull())->toBeTrue();
             });
-        })->skip();
+        });
 
         describe('$obsCont', function () {
             test('Should be declared', function () {
