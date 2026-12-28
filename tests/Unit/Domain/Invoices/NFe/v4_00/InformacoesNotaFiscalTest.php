@@ -29,6 +29,22 @@ describe('InformacoesNotaFiscal', function () {
             });
         });
 
+        describe('CHILD_ELEMENTS_ON_SEQUENCE', function () {
+            test('Should be set correctly', function () {
+                $reflection = new ReflectionClass(InformacoesNotaFiscal::class);
+                $reflectedProperty = $reflection->getConstant('CHILD_ELEMENTS_ON_SEQUENCE');
+                expect($reflectedProperty)->toBe(['ide', 'emit', 'avulsa', 'dest', 'retirada', 'entrega', 'autXML', 'det', 'total', 'transp', 'cobr', 'pag', 'infIntermed', 'infAdic', 'exporta', 'compra', 'cana', 'infRespTec']);
+            });
+        });
+
+        describe('CHILD_ATTRIBUTES_ON_SEQUENCE', function () {
+            test('Should be set correctly', function () {
+                $reflection = new ReflectionClass(InformacoesNotaFiscal::class);
+                $reflectedProperty = $reflection->getConstant('CHILD_ATTRIBUTES_ON_SEQUENCE');
+                expect($reflectedProperty)->toBe(['versao', 'Id']);
+            });
+        });
+
         describe('$versao', function () {
             test('Should be declared', function () {
                 $sut = new InformacoesNotaFiscal;
