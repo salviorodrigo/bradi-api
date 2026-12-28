@@ -7,29 +7,53 @@ namespace BradiApi\Domain\Xml\ValueObjects;
 use BradiApi\Domain\Common\ValueObjects\Result;
 use BradiApi\Domain\Xml\Protocols\XmlIterator;
 use BradiApi\Infra\Parses\XmlStringIterator;
+use InvalidArgumentException;
 
 class Element
 {
-    public ?string $value = null;
     public string $name;
+    public ?string $value = null; // Verificar posteriormente
 
-    public private(set) AttributeList $attributes;
-    public private(set) ElementList $children;
+    public Collection $attributes;
+    public Collection $children;
 
     public function __construct(private readonly XmlIterator $iterator = new XmlStringIterator)
     {
-        $this->attributes = new AttributeList;
-        $this->children = new ElementList;
+        $this->attributes = new Collection('attributes', Attribute::class);
+        $this->children = new Collection('children', Element::class);
     }
 
-    public function addChild(Element $child): void
+    public function add(Attribute|Element $child): void
     {
-        $this->children->add($child);
+        $child->registerIn($this);
     }
 
-    public function addAttribute(Attribute $attribute): void
+    public function exists(string $childName): bool
     {
-        $this->attributes->add($attribute);
+        return (isset($this->children) && $this->children->isSet($childName)) || (isset($this->attributes) && $this->attributes->isSet($childName));
+    }
+
+    public function update(Element|Attribute $oldChild, Element|Attribute $newChild): void
+    {
+        if (! $oldChild->isAttachedTo($this)) {
+            throw new InvalidArgumentException('Old child does not exist.');
+        }
+
+        if ($oldChild::class !== $newChild::class) {
+            throw new InvalidArgumentException('Cannot replace an Element with an Attribute or vice versa.');
+        }
+
+        $this->remove($oldChild);
+        $this->add($newChild);
+    }
+
+    public function remove(Attribute|Element $target): void
+    {
+        if (! $target->isAttachedTo($this)) {
+            throw new InvalidArgumentException('Target is not attached to this element.');
+        }
+
+        $target->detachFrom($this);
     }
 
     public function parse(mixed $rawData): Result
@@ -42,35 +66,87 @@ class Element
         $this->name = $this->iterator->name;
         $this->value = $this->iterator->value;
         foreach ($this->iterator->attributes as $attributeName => $attributeValue) {
-            $this->addAttribute(new Attribute($attributeName, $attributeValue, $this->name));
+            $this->add(new Attribute($attributeName, $attributeValue));
         }
 
-        foreach ($this->iterator->children as $child) {
-            $childElement = new Element;
-            $childElement->parse($child);
-            $this->addChild($childElement);
+        foreach ($this->iterator->children as $target) {
+            $targetElement = new Element;
+            $targetElement->parse($target);
+            $this->add($targetElement);
         }
 
         return Result::makeSuccess($this);
     }
 
-    public function __get(string $name): Attribute|ElementList|Element|null
+    public function registerIn(Element $element): void
     {
-        if ($this->attributes->exists($name)) {
-            return $this->attributes->$name;
+        if (! isset($element->children)) {
+            $element->children = new Collection('children', Element::class);
         }
 
-        return $this->children->$name;
+        if ($element->children->exists($this)) {
+            throw new InvalidArgumentException('Child already exists.');
+        }
+
+        $element->children->add($this);
+    }
+
+    public function isAttachedTo(Element $element): bool
+    {
+        return $element->children->exists($this);
+    }
+
+    public function detachFrom(Element $element): void
+    {
+        if (! isset($element->children)) {
+            throw new InvalidArgumentException('Child collection does not exist.');
+        }
+
+        if (! $element->children->isSet($this->name)) {
+            throw new InvalidArgumentException('Child is not set in the children collection.');
+        }
+
+        if (! $element->children->exists($this)) {
+            throw new InvalidArgumentException('Child is not present in the children collection.');
+        }
+
+        $element->children->remove($this);
+    }
+
+    public function __get(string $name): Attribute|Element|array|null
+    {
+        if ((isset($this->attributes) && $this->attributes->isSet($name)) && (isset($this->children) && $this->children->isSet($name))) {
+            throw new InvalidArgumentException('Ambiguous reference: both attribute and child exist with the same name.');
+        }
+
+        $thisResponse = [];
+        if (isset($this->attributes) && $this->attributes->isSet($name)) {
+            $thisResponse = $this->attributes->get($name);
+        }
+
+        if (isset($this->children) && $this->children->isSet($name)) {
+            $thisResponse = $this->children->get($name);
+        }
+
+        if (count($thisResponse) > 1) {
+            return $thisResponse;
+        }
+
+        return array_first($thisResponse);
     }
 
     public function __toString(): string
     {
         $hasValue = $this->value !== null && $this->value !== '';
-        $hasChildren = ! empty($this->children->records);
+        $hasChildren = isset($this->children) && ! $this->children->isEmpty();
 
         $xmlString = '<' . $this->name;
-        foreach ($this->attributes->records as $attribute) {
-            $xmlString .= ' ' . (string) $attribute;
+        if (isset($this->attributes)) {
+            $xmlString .= array_reduce(
+                $this->attributes->getAll(),
+                fn ($carryString, $attribute) => $carryString . ' ' . (string) $attribute,
+                ''
+            );
         }
 
         if (! $hasValue && ! $hasChildren) {
@@ -78,11 +154,14 @@ class Element
         }
 
         $xmlString .= '>';
-        $xmlString .= htmlspecialchars($this->value ?? '', ENT_XML1, 'UTF-8');
-        foreach ($this->children->records as $child) {
-            $xmlString .= (string) $child;
+        $xmlString .= $this->value ?? '';
+        if (isset($this->children)) {
+            $xmlString .= array_reduce(
+                $this->children->getAll(),
+                fn ($carryString, $child) => $carryString . (string) $child,
+                ''
+            );
         }
-
         $xmlString .= '</' . $this->name . '>';
 
         return $xmlString;

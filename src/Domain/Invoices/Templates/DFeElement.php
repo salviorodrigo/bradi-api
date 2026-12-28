@@ -8,7 +8,9 @@ use BradiApi\Domain\Common\Protocols\ApiError;
 use BradiApi\Domain\Common\Protocols\Validator;
 use BradiApi\Domain\Common\Services\ValidationService;
 use BradiApi\Domain\Common\ValueObjects\Result;
+use BradiApi\Domain\Invoices\DTOs\DFeElementPropertyMetadata;
 use BradiApi\Domain\Invoices\Validators\RootTagValidator;
+use BradiApi\Domain\Invoices\Validators\TagsSequenceValidator;
 use BradiApi\Domain\Xml\ValueObjects\Attribute;
 use BradiApi\Domain\Xml\ValueObjects\Element;
 use ReflectionClass;
@@ -18,38 +20,103 @@ use RuntimeException;
 
 abstract class DFeElement
 {
-    public const string FIELD_NAME = '';
+    public const ?string FIELD_NAME = null;
+    public const array CHILD_ELEMENTS_ON_SEQUENCE = [];
+    public const array CHILD_ATTRIBUTES_ON_SEQUENCE = [];
 
     public readonly string $fieldURI;
 
-    public ?string $value {
-        set(?string $value) {
-            $escapedValue = htmlspecialchars($value, ENT_XML1 | ENT_QUOTES, 'UTF-8');
-            $this->value = $escapedValue;
-            if (isset($this->sourceElement)) {
-                $this->sourceElement->value = $escapedValue;
-            }
-        }
-    }
+    public ?string $value = null;
 
-    private ?Element $sourceElement;
+    private ?Element $source;
+
     private ValidationService $validationService;
 
     final public function __construct(string $parentFieldURI = '')
     {
-        $this->fieldURI = $parentFieldURI === '' ? static::FIELD_NAME : $parentFieldURI . '.' . static::FIELD_NAME;
-        $this->validationService = new ValidationService($this->fieldURI);
-
-        if (! defined(static::class . '::FIELD_NAME') || static::FIELD_NAME === '') {
+        if (empty(static::FIELD_NAME)) {
             throw new RuntimeException(sprintf(
                 'The class "%s" must define a constant "FIELD_NAME" with the name of the XML tag it represents.',
                 static::class
             ));
         }
+
+        $this->fieldURI = $parentFieldURI === '' ? static::FIELD_NAME : $parentFieldURI . '.' . static::FIELD_NAME;
+        $this->validationService = new ValidationService($this->fieldURI);
+    }
+
+    final public function isValid(): Result
+    {
+        $this->sync();
+        $errors = [];
+
+        $validationResult = $this->validateElement($this->source);
+        if ($validationResult->isFailure()) {
+            $errors[] = $validationResult->getError();
+        }
+
+        foreach ($this->listChildElements() as $property) {
+            if ($property->isSet) {
+                $validationResult = $this->{$property->name}->isValid();
+                if ($validationResult->isFailure()) {
+                    $errors[] = $validationResult->getError();
+                }
+            }
+        }
+
+        if (! empty($errors)) {
+            $firstError = array_shift($errors);
+
+            return Result::makeFailure(
+                array_reduce($errors, function ($carry, $error) {
+                    return $carry->merge($error);
+                }, $firstError)
+            );
+        }
+
+        return Result::makeSuccess(null);
     }
 
     /** @return Result<DFeElement|ApiError> */
-    final public function parseFromXmlElement(Element $element): Result
+    final public function parse(Element $element): Result
+    {
+        $validationResult = $this->validateElement($element);
+        if ($validationResult->isFailure()) {
+            return $validationResult;
+        }
+
+        $hydrateResult = $this->hydrate($element);
+        if ($hydrateResult->isFailure()) {
+            return $hydrateResult;
+        }
+
+        return Result::makeSuccess($this);
+    }
+
+    final public function toXML(): ?Element
+    {
+        $this->sync();
+
+        return $this->source ?? null;
+    }
+
+    final public function toString(): string
+    {
+        $this->sync();
+
+        return (string) ($this->source ?? '');
+    }
+
+    /** @return array<Validator> */
+    abstract protected function tagValueValidators(): array;
+
+    /** @return array<Validator> */
+    abstract protected function tagAttributesValidators(): array;
+
+    /** @return array<Validator> */
+    abstract protected function tagElementsValidators(): array;
+
+    private function validateElement(Element $element): Result
     {
         $validationSteps = [
             fn ($candidate) => $this->validateRootTag($candidate),
@@ -65,34 +132,21 @@ abstract class DFeElement
             }
         }
 
-        $hydrateResult = $this->hydrateFromXmlElement($element);
-        if ($hydrateResult->isFailure()) {
-            return $hydrateResult;
-        }
-
-        return Result::makeSuccess($this);
+        return Result::makeSuccess(null);
     }
 
-    /** @return array<Validator> */
-    abstract protected function tagValueValidators(): array;
-
-    /** @return array<Validator> */
-    abstract protected function tagAttributesValidators(): array;
-
-    /** @return array<Validator> */
-    abstract protected function tagElementsValidators(): array;
-
     /** @return Result<null|ApiError> */
-    final protected function validateRootTag(Element $element): Result
+    private function validateRootTag(Element $element): Result
     {
         $this->validationService->reset();
         $this->validationService->addValidator(new RootTagValidator(static::FIELD_NAME));
+        $this->validationService->addValidator(new TagsSequenceValidator(static::CHILD_ELEMENTS_ON_SEQUENCE));
 
         return $this->validationService->verify($element);
     }
 
     /** @return Result<null|ApiError> */
-    final protected function validateTagValue(Element $element): Result
+    private function validateTagValue(Element $element): Result
     {
         $candidate = $element->value ?? '';
         $this->validationService->reset();
@@ -104,7 +158,7 @@ abstract class DFeElement
     }
 
     /** @return Result<null|ApiError> */
-    final protected function validateTagAttributes(Element $element): Result
+    private function validateTagAttributes(Element $element): Result
     {
         $this->validationService->reset();
         foreach ($this->tagAttributesValidators() as $validator) {
@@ -115,7 +169,7 @@ abstract class DFeElement
     }
 
     /**  @return Result<null|ApiError> */
-    final protected function validateTagElements(Element $element): Result
+    private function validateTagElements(Element $element): Result
     {
         $this->validationService->reset();
         foreach ($this->tagElementsValidators() as $validator) {
@@ -125,48 +179,39 @@ abstract class DFeElement
         return $this->validationService->verify($element);
     }
 
-    /** @return Result<null|ApiError> **/
-    private function hydrateFromXmlElement(Element $xmlElement): Result
+    private function initSource(): void
     {
-        if (isset($xmlElement->value)) {
-            $this->value = $xmlElement->value;
+        $this->source = new Element;
+        $this->source->name = static::FIELD_NAME;
+        if (isset($this->value)) {
+            $this->source->value = $this->value;
         }
 
+        $this->sync();
+    }
+
+    /** @return Result<null|ApiError> **/
+    private function hydrate(Element $xmlElement): Result
+    {
         $propsMetadata = $this->listChildElements();
-        [$requiredElements, $optionalElements] = array_reduce($propsMetadata, function (array $carry, array $element) {
-            $element['isOptional'] ? $carry[1][] = $element : $carry[0][] = $element;
-
-            return $carry;
-        }, [[], []]);
-
         $parserErrorBag = [];
-        foreach ($requiredElements as $element) {
-            $concreteElement = new $element['class']($this->fieldURI);
-            $parsingResult = $concreteElement->parseFromXmlElement($xmlElement->{$concreteElement::class::FIELD_NAME});
-            if ($parsingResult->isFailure()) {
-                $parserErrorBag[] = $parsingResult->getError();
+        foreach ($propsMetadata as $dfeChild) {
+            unset($this->{$dfeChild->name});
+            if ($xmlElement->exists($dfeChild->class::FIELD_NAME)) {
+                $concreteElement = new $dfeChild->class($this->fieldURI);
+                $parsingResult = match ($dfeChild->parentClass) {
+                    DFeElementCollection::class => $concreteElement->parse($xmlElement),
+                    default => $concreteElement->parse($xmlElement->{$concreteElement::class::FIELD_NAME}),
+                };
 
-                continue;
+                if ($parsingResult->isFailure()) {
+                    $parserErrorBag[] = $parsingResult->getError();
+
+                    continue;
+                }
+
+                $this->{$dfeChild->name} = $parsingResult->getData();
             }
-
-            $this->{$element['propertyName']} = $parsingResult->getData();
-        }
-
-        foreach ($optionalElements as $element) {
-            $concreteElement = new $element['class']($this->fieldURI);
-            $xmlChildElement = $xmlElement->{$concreteElement::class::FIELD_NAME};
-            if (! isset($xmlChildElement)) {
-                continue;
-            }
-
-            $parsingResult = $concreteElement->parseFromXmlElement($xmlChildElement);
-            if ($parsingResult->isFailure()) {
-                $parserErrorBag[] = $parsingResult->getError();
-
-                continue;
-            }
-
-            $this->{$element['propertyName']} = $parsingResult->getData();
         }
 
         if (count($parserErrorBag) > 0) {
@@ -178,12 +223,140 @@ abstract class DFeElement
             return Result::makeFailure($parsingError);
         }
 
-        $this->sourceElement = $xmlElement;
+        $this->source = $xmlElement;
+        $this->value = null;
+        if (isset($xmlElement->value)) {
+            $this->value = $xmlElement->value;
+        }
 
         return Result::makeSuccess();
     }
 
-    /** @return array<array{parentClass: string, class:string,propertyName:string,isOptional:bool,isSet:bool}> */
+    private function sync(): void
+    {
+        if (! isset($this->source)) {
+            $this->initSource();
+        }
+
+        foreach ($this->listChildElements() as $property) {
+            $childSource = $property->isSet ? $this->{$property->name}->toXML() : null;
+
+            if ($childSource === null) {
+                if ($this->source->exists($property->class::FIELD_NAME)) {
+                    $this->source->remove($this->source->{$property->class::FIELD_NAME});
+                }
+
+                continue;
+            }
+
+            if (! $this->source->exists($property->class::FIELD_NAME)) {
+                $this->source->add($childSource);
+
+                continue;
+            }
+
+            if ($this->source->{$property->class::FIELD_NAME} !== $childSource) {
+                $this->source->update(
+                    $this->source->{$property->class::FIELD_NAME},
+                    $childSource
+                );
+            }
+        }
+
+        $this->resolveSourceSequence();
+
+        if ($this->source->value !== $this->value) {
+            $this->source->value = $this->value;
+        }
+    }
+
+    private function resolveSourceSequence(): void
+    {
+        $this->reorderSourceAttributesBySequence();
+        $this->reorderSourceChildrenBySequence();
+    }
+
+    private function reorderSourceAttributesBySequence(): void
+    {
+        if (empty(static::CHILD_ATTRIBUTES_ON_SEQUENCE) || ! isset($this->source->attributes)) {
+            return;
+        }
+
+        $currentAttributes = $this->source->attributes->getAll();
+        if (count($currentAttributes) <= 1) {
+            return;
+        }
+
+        $orderedAttributes = $this->orderItemsByNameSequence(
+            $currentAttributes,
+            static::CHILD_ATTRIBUTES_ON_SEQUENCE
+        );
+
+        if ($orderedAttributes === $currentAttributes) {
+            return;
+        }
+
+        foreach ($currentAttributes as $attribute) {
+            $this->source->remove($attribute);
+        }
+
+        foreach ($orderedAttributes as $attribute) {
+            $this->source->add($attribute);
+        }
+    }
+
+    private function reorderSourceChildrenBySequence(): void
+    {
+        if (empty(static::CHILD_ELEMENTS_ON_SEQUENCE) || ! isset($this->source->children)) {
+            return;
+        }
+
+        $currentChildren = $this->source->children->getAll();
+        if (count($currentChildren) <= 1) {
+            return;
+        }
+
+        $orderedChildren = $this->orderItemsByNameSequence(
+            $currentChildren,
+            static::CHILD_ELEMENTS_ON_SEQUENCE
+        );
+
+        if ($orderedChildren === $currentChildren) {
+            return;
+        }
+
+        foreach ($currentChildren as $child) {
+            $this->source->remove($child);
+        }
+
+        foreach ($orderedChildren as $child) {
+            $this->source->add($child);
+        }
+    }
+
+    /** @param array<Element|Attribute> $items
+     * @param  array<string>  $sequence
+     * @return array<Element|Attribute>
+     */
+    private function orderItemsByNameSequence(array $items, array $sequence): array
+    {
+        $sortedItems = [];
+        $remainingItems = $items;
+        foreach ($sequence as $name) {
+            foreach ($remainingItems as $index => $item) {
+                if ($item->name !== $name) {
+                    continue;
+                }
+
+                $sortedItems[] = $item;
+                unset($remainingItems[$index]);
+            }
+        }
+
+        return array_merge($sortedItems, array_values($remainingItems));
+    }
+
+    /** @return array<DFeElementPropertyMetadata> */
     private function listChildElements(): array
     {
         $elementsList = [];
@@ -199,80 +372,37 @@ abstract class DFeElement
             }
 
             $elementClass = new ReflectionClass($propertyType->getName());
+            if (is_a($elementClass->getName(), Element::class, true) || is_a($elementClass->getName(), Attribute::class, true)) {
+                continue;
+            }
+
             $parentClass = $elementClass->getParentClass();
             $allowedClasses = [DFeElement::class, DFeAttribute::class];
             if (! array_reduce($allowedClasses, fn (bool $carry, string $allowedClass) => $carry || is_a($parentClass->getName(), $allowedClass, true), false)) {
                 continue;
             }
 
-            $elementsList[] = [
-                'parentClass' => $parentClass->getName(),
-                'class' => $elementClass->getName(),
-                'propertyName' => $property->getName(),
-                'isOptional' => $propertyType->allowsNull(),
-                'isSet' => isset($this->{$property->getName()}),
-            ];
+            $elementsList[] = new DFeElementPropertyMetadata(
+                parentClass: $parentClass->getName(),
+                class: $elementClass->getName(),
+                name: $property->getName(),
+                isOptional: $propertyType->allowsNull(),
+                isSet: isset($this->{$property->getName()}),
+            );
         }
 
         return $elementsList;
     }
 
+    private function hasChildData(): bool
+    {
+        $propsMetadata = $this->listChildElements();
+
+        return array_reduce($propsMetadata, fn (bool $carry, DFeElementPropertyMetadata $property) => $carry || $property->isSet, false);
+    }
+
     final public function __toString(): string
     {
-        if (isset($this->sourceElement)) {
-            return (string) $this->sourceElement;
-        }
-
-        $this->sourceElement = new Element;
-        $this->sourceElement->name = static::FIELD_NAME;
-
-        if (isset($this->value)) {
-            $escapedValue = htmlspecialchars($this->value, ENT_XML1 | ENT_QUOTES, 'UTF-8');
-            $this->sourceElement->value = $escapedValue;
-        }
-
-        $propsMetadata = $this->listChildElements();
-        if (! empty($propsMetadata)) {
-            $elementsList = array_filter($propsMetadata, fn (array $element) => $element['parentClass'] === DFeElement::class);
-            $attributesList = array_filter($propsMetadata, fn (array $element) => $element['parentClass'] === DFeAttribute::class);
-
-            foreach ($attributesList as $attribute) {
-                if (! isset($this->{$attribute['propertyName']}) && ! $attribute['isOptional']) {
-                    throw new RuntimeException(sprintf(
-                        'Required attribute "%s" not initialized.',
-                        $attribute['propertyName']
-                    ));
-                }
-
-                if (! isset($this->{$attribute['propertyName']})) {
-                    continue;
-                }
-
-                $this->sourceElement->addAttribute(new Attribute(
-                    $attribute['propertyName'],
-                    $this->{$attribute['propertyName']}->value,
-                    static::FIELD_NAME
-                ));
-            }
-
-            foreach ($elementsList as $element) {
-                if (! isset($this->{$element['propertyName']}) && ! $element['isOptional']) {
-                    throw new RuntimeException(sprintf(
-                        'Required element "%s" not initialized.',
-                        $element['propertyName']
-                    ));
-                }
-
-                if (! isset($this->{$element['propertyName']})) {
-                    continue;
-                }
-
-                $elementInstance = new Element;
-                $elementInstance->parse((string) $this->{$element['propertyName']});
-                $this->sourceElement->addChild($elementInstance);
-            }
-        }
-
-        return (string) $this->sourceElement;
+        return $this->toString();
     }
 }

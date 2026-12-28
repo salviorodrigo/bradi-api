@@ -18,7 +18,7 @@ final class HasNoAttributesValidator implements Validator
             return Result::makeFailure(new InvalidArgumentException('candidate must be an Element instance.'));
         }
 
-        if (count($candidate->attributes->records) > 0) {
+        if ($candidate->attributes->count() > 0) {
             return Result::makeFailure(new UnexpectedValueException('cannot contain attributes.'));
         }
 

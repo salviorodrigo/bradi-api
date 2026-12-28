@@ -6,7 +6,6 @@ namespace BradiApi\Domain\Invoices\Validators;
 
 use BradiApi\Domain\Common\Protocols\Validator;
 use BradiApi\Domain\Common\ValueObjects\Result;
-use BradiApi\Domain\Xml\ValueObjects\Attribute;
 use BradiApi\Domain\Xml\ValueObjects\Element;
 use InvalidArgumentException;
 
@@ -22,10 +21,7 @@ final class RequiredAttributeValidator implements Validator
             return Result::makeFailure(new InvalidArgumentException('candidate must be an Element instance.'));
         }
 
-        $providedAttributesName = array_map(
-            fn (Attribute $attribute) => $attribute->name,
-            $candidate->attributes->records,
-        );
+        $providedAttributesName = $candidate?->attributes->getKeys();
         foreach ($this->requiredAttributesName as $requiredAttribute) {
             if (! in_array($requiredAttribute, $providedAttributesName)) {
                 return Result::makeFailure(new InvalidArgumentException(sprintf(

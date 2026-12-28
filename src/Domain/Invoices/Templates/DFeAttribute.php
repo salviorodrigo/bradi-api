@@ -14,19 +14,24 @@ use RuntimeException;
 
 abstract class DFeAttribute
 {
-    public const string FIELD_NAME = '';
+    public const ?string FIELD_NAME = null;
 
-    public string $value;
+    public ?string $value = null;
 
-    public readonly string $parentTagName;
     public readonly string $fieldURI;
 
     private ValidationService $validationService;
-
-    private ?Attribute $sourceAttribute;
+    private ?Attribute $source;
 
     final public function __construct(string $parentFieldURI)
     {
+        if (empty(static::FIELD_NAME)) {
+            throw new RuntimeException(sprintf(
+                'The class "%s" must define a constant "FIELD_NAME" with the name of the XML attribute it represents.',
+                static::class
+            ));
+        }
+
         if ($parentFieldURI === '') {
             throw new RuntimeException(sprintf(
                 'Parent field URI must be provided for attribute "%s".',
@@ -34,23 +39,51 @@ abstract class DFeAttribute
             ));
         }
 
-        $parents = explode('.', $parentFieldURI);
-        $this->parentTagName = array_pop($parents);
         $this->fieldURI = $parentFieldURI . '.' . static::FIELD_NAME;
         $this->validationService = new ValidationService($this->fieldURI);
-
-        if (! defined(static::class . '::FIELD_NAME') || static::FIELD_NAME === '') {
-            throw new RuntimeException(sprintf(
-                'The class "%s" must define a constant "FIELD_NAME" with the name of the XML attribute it represents.',
-                static::class
-            ));
-        }
     }
 
-    /**
-     * @return Result<DFeAttribute|ApiError>
-     */
-    final public function parseFromXmlElement(Attribute $attribute): Result
+    final public function isValid(): Result
+    {
+        $this->sync();
+
+        return $this->validateAttribute($this->source);
+    }
+
+    /** @return Result<DFeAttribute|ApiError> */
+    final public function parse(Attribute $attribute): Result
+    {
+        $validationResult = $this->validateAttribute($attribute);
+        if ($validationResult->isFailure()) {
+            return $validationResult;
+        }
+
+        $hydrateResult = $this->hydrate($attribute);
+        if ($hydrateResult->isFailure()) {
+            return $hydrateResult;
+        }
+
+        return Result::makeSuccess($this);
+    }
+
+    final public function toXML(): ?Attribute
+    {
+        $this->sync();
+
+        return $this->source;
+    }
+
+    final public function toString(): string
+    {
+        $this->sync();
+
+        return (string) $this->source;
+    }
+
+    /** @return array<Validator> */
+    abstract protected function attributeValueValidators(): array;
+
+    private function validateAttribute(?Attribute $attribute): Result
     {
         $validationSteps = [
             fn ($candidate) => $this->validateAttributeKey($candidate),
@@ -64,19 +97,11 @@ abstract class DFeAttribute
             }
         }
 
-        $hydrateResult = $this->hydrateFromXmlElement($attribute);
-        if ($hydrateResult->isFailure()) {
-            return $hydrateResult;
-        }
-
-        return Result::makeSuccess($this);
+        return Result::makeSuccess(null);
     }
 
-    /** @return array<Validator> */
-    abstract protected function attributeValueValidators(): array;
-
     /** @return Result<null|ApiError> */
-    final protected function validateAttributeKey(Attribute $attribute): Result
+    private function validateAttributeKey(Attribute $attribute): Result
     {
         $this->validationService->reset();
         $this->validationService->addValidator(new AttributeKeyValidator(static::FIELD_NAME));
@@ -85,7 +110,7 @@ abstract class DFeAttribute
     }
 
     /** @return Result<null|ApiError> */
-    final protected function validateAttributeValue(Attribute $attribute): Result
+    private function validateAttributeValue(Attribute $attribute): Result
     {
         $candidate = $attribute->value;
         $this->validationService->reset();
@@ -96,31 +121,35 @@ abstract class DFeAttribute
         return $this->validationService->verify($candidate);
     }
 
-    /** @return Result<null|ApiError> **/
-    private function hydrateFromXmlElement(Attribute $attribute): Result
+    private function initSource(): void
     {
-        $this->sourceAttribute = $attribute;
+        $this->source = new Attribute(static::FIELD_NAME, $this->value);
+    }
+
+    /** @return Result<null|ApiError> **/
+    private function hydrate(Attribute $attribute): Result
+    {
+        $this->source = $attribute;
         $this->value = $attribute->value;
 
         return Result::makeSuccess();
     }
 
+    private function sync(): void
+    {
+        if (! isset($this->source)) {
+            $this->initSource();
+
+            return;
+        }
+
+        if ($this->source->value !== $this->value) {
+            $this->source->value = $this->value;
+        }
+    }
+
     final public function __toString(): string
     {
-        if (isset($this->sourceAttribute)) {
-            return (string) $this->sourceAttribute;
-        }
-
-        if (! isset($this->value)) {
-            throw new RuntimeException(sprintf(
-                'Property "%s::$value" must be initialized before serialization.',
-                static::class
-            ));
-        }
-
-        $escapedValue = htmlspecialchars($this->value, ENT_XML1 | ENT_QUOTES, 'UTF-8');
-        $this->sourceAttribute = new Attribute(static::FIELD_NAME, $escapedValue, $this->parentTagName);
-
-        return (string) $this;
+        return $this->toString();
     }
 }

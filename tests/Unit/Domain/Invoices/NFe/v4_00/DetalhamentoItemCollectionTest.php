@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use BradiApi\Domain\Invoices\NFe\v4_00\DetalhamentoItem;
 use BradiApi\Domain\Invoices\NFe\v4_00\DetalhamentoItemCollection;
+use BradiApi\Domain\Invoices\NFe\v4_00\ValueObjects\NumeroItem;
 use BradiApi\Domain\Invoices\Templates\DFeElementCollection;
 use BradiApi\Domain\Xml\ValueObjects\Element;
 
@@ -27,17 +28,60 @@ describe('DetalhamentoItemCollection', function () {
                 expect($reflectedProperty)->toBe(DetalhamentoItem::class);
             });
         });
-
-        describe('FIELD_URI', function () {
-            test('Should be a DetalhamentoItem::class', function () {
-                $reflection = new ReflectionClass(DetalhamentoItemCollection::class);
-                $reflectedProperty = $reflection->getConstant('FIELD_NAME');
-                expect($reflectedProperty)->toBe('det');
-            });
-        });
     });
 
     describe('methods', function () {
+        describe('sync', function () {
+            test('Should sort collection items by nItem before synchronizing', function () {
+                $collection = new DetalhamentoItemCollection('root');
+                $secondItem = new DetalhamentoItem('root');
+                $secondItemNumber = new NumeroItem('det');
+                $secondItemNumber->value = '2';
+                $secondItem->nItem = $secondItemNumber;
+
+                $firstItem = new DetalhamentoItem('root');
+                $firstItemNumber = new NumeroItem('det');
+                $firstItemNumber->value = '1';
+                $firstItem->nItem = $firstItemNumber;
+
+                $collection->add($secondItem);
+                $collection->add($firstItem);
+
+                expect($collection->collection[0]->nItem->value)->toBe('1')
+                    ->and($collection->collection[1]->nItem->value)->toBe('2');
+            });
+        });
+
+        describe('remove', function () {
+            test('Should remove item and renumber remaining nItem sequence', function () {
+                $collection = new DetalhamentoItemCollection('root');
+                $firstItem = new DetalhamentoItem('root');
+                $firstItemNumber = new NumeroItem('det');
+                $firstItemNumber->value = '1';
+                $firstItem->nItem = $firstItemNumber;
+
+                $secondItem = new DetalhamentoItem('root');
+                $secondItemNumber = new NumeroItem('det');
+                $secondItemNumber->value = '2';
+                $secondItem->nItem = $secondItemNumber;
+
+                $thirdItem = new DetalhamentoItem('root');
+                $thirdItemNumber = new NumeroItem('det');
+                $thirdItemNumber->value = '3';
+                $thirdItem->nItem = $thirdItemNumber;
+
+                $collection->add($firstItem);
+                $collection->add($secondItem);
+                $collection->add($thirdItem);
+
+                $collection->remove($secondItem);
+
+                expect($collection->collection)->toHaveCount(2)
+                    ->and($collection->collection[0]->nItem->value)->toBe('1')
+                    ->and($collection->collection[1]->nItem->value)->toBe('2');
+            });
+        });
+
         describe('validateCollection', function () {
             test('Should succeed if a valid collection of DetalhamentoItem elements is provided', function () {
                 $xmlString = '<root><det nItem="1"></det><det nItem="2"></det><det nItem="3"></det></root>';
@@ -45,7 +89,7 @@ describe('DetalhamentoItemCollection', function () {
                 $xmlElement->parse($xmlString);
                 $detalhamentoItem = new DetalhamentoItemCollection($xmlElement->name);
                 $sut = new ReflectionMethod($detalhamentoItem, 'validateCollection');
-                $sutResponse = $sut->invoke($detalhamentoItem, $xmlElement->children->records);
+                $sutResponse = $sut->invoke($detalhamentoItem, $xmlElement->{'det'});
                 expect($sutResponse->isSuccess())->toBeTrue();
             });
 
@@ -59,7 +103,7 @@ describe('DetalhamentoItemCollection', function () {
                 $xmlElement->parse($xmlString);
                 $detalhamentoItem = new DetalhamentoItemCollection($xmlElement->name);
                 $sut = new ReflectionMethod($detalhamentoItem, 'validateCollection');
-                $sutResponse = $sut->invoke($detalhamentoItem, $xmlElement->children->records);
+                $sutResponse = $sut->invoke($detalhamentoItem, $xmlElement->{'det'});
                 expect($sutResponse->isFailure())->toBeTrue();
             });
         });
