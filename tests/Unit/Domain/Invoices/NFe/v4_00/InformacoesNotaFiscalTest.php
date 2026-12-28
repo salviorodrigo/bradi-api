@@ -358,7 +358,7 @@ describe('InformacoesNotaFiscal', function () {
                 $sut = $reflectedProperty->getType();
                 expect($sut->allowsNull())->toBeTrue();
             });
-        })->skip();
+        });
 
         describe('$exporta', function () {
             test('Should be declared', function () {
