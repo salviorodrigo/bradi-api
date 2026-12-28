@@ -15,13 +15,16 @@ namespace BradiApi\Domain\Invoices\NFe\v4_00;
 
 use BradiApi\Domain\Common\Protocols\Validator;
 use BradiApi\Domain\Invoices\Templates\DFeElement;
+use BradiApi\Domain\Invoices\Validators\AllowedAttributesValidator;
 use BradiApi\Domain\Invoices\Validators\AllowedTagsValidator;
+use BradiApi\Domain\Invoices\Validators\RequiredAttributeValidator;
 use BradiApi\Domain\Invoices\Validators\RequiredTagsValidator;
 
 final class Signature extends DFeElement
 {
     public const string FIELD_NAME = 'Signature';
     public const array CHILD_ELEMENTS_ON_SEQUENCE = ['SignedInfo', 'SignatureValue', 'KeyInfo'];
+    public const array CHILD_ATTRIBUTES_ON_SEQUENCE = ['xmlns'];
 
     // public SignedInfo $SignedInfo;
     // public SignatureValue $SignatureValue;
@@ -36,7 +39,10 @@ final class Signature extends DFeElement
     /** @return array<Validator> */
     protected function tagAttributesValidators(): array
     {
-        return [];
+        return [
+            new RequiredAttributeValidator(['xmlns']),
+            new AllowedAttributesValidator(['xmlns']),
+        ];
     }
 
     /** @return array<Validator> */
