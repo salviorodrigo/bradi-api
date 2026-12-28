@@ -1,6 +1,7 @@
 <?php
 
 declare(strict_types=1);
+
 use BradiApi\Domain\Common\ValueObjects\Result;
 use BradiApi\Domain\Invoices\NFe\v4_00\ValueObjects\Logradouro;
 use BradiApi\Domain\Invoices\Templates\DFeElement;
@@ -13,7 +14,7 @@ describe('Logradouro', function () {
         expect(class_exists($sut))->toBeTrue();
     });
 
-    test('Should succeed if extends DFeelement', function () {
+    test('Should succeed if extends DFeElement', function () {
         $sut = new Logradouro('parentTag');
         expect(is_subclass_of($sut, DFeElement::class))->toBeTrue();
     });
@@ -28,94 +29,64 @@ describe('Logradouro', function () {
         });
     });
 
-    describe('methods', function () {
-        describe('validateTagAttributes', function () {
-            test('Should fail if some attribute is provided', function () {
-                $targetClass = new Logradouro('parentTag');
-                $fieldName = (new ReflectionClass($targetClass))->getConstant('FIELD_NAME');
-                $xmlString = "<{$fieldName} attribute=\"aValue\"></{$fieldName}>";
-                $xmlElement = new Element;
-                $xmlElement->parse($xmlString);
-                $sut = new ReflectionMethod($targetClass, 'validateTagAttributes');
-                $sutResponse = $sut->invoke($targetClass, $xmlElement);
-                expect($sutResponse->isFailure())->toBeTrue();
+    $buildElement = function (string $xmlString): Element {
+        $element = new Element;
+        $element->parse($xmlString);
+
+        return $element;
+    };
+
+    $invokeValidation = function (string $methodName, Element $element) {
+        $logradouro = new Logradouro('parentTag');
+        $validationMethod = new ReflectionMethod($logradouro, $methodName);
+
+        return $validationMethod->invoke($logradouro, $element);
+    };
+
+    describe('methods', function () use ($buildElement, $invokeValidation) {
+        describe('validateTagAttributes', function () use ($buildElement, $invokeValidation) {
+            test('Should fail if an attribute is provided', function () use ($buildElement, $invokeValidation) {
+                $fieldName = Logradouro::FIELD_NAME;
+                $validationResult = $invokeValidation('validateTagAttributes', $buildElement("<{$fieldName} attribute=\"aValue\"></{$fieldName}>"));
+                expect($validationResult->isFailure())->toBeTrue();
             });
         });
 
-        describe('validateTagElements', function () {
-            test('Should fail if some element is provided', function () {
-                $targetClass = new Logradouro('parentTag');
-                $fieldName = (new ReflectionClass($targetClass))->getConstant('FIELD_NAME');
-                $xmlString = "<{$fieldName}><unallowed/></{$fieldName}>";
-                $xmlElement = new Element;
-                $xmlElement->parse($xmlString);
-                $sut = new ReflectionMethod($targetClass, 'validateTagElements');
-                $sutResponse = $sut->invoke($targetClass, $xmlElement);
-                expect($sutResponse->isFailure())->toBeTrue();
+        describe('validateTagElements', function () use ($buildElement, $invokeValidation) {
+            test('Should fail if an element is provided', function () use ($buildElement, $invokeValidation) {
+                $fieldName = Logradouro::FIELD_NAME;
+                $validationResult = $invokeValidation('validateTagElements', $buildElement("<{$fieldName}><unallowed/></{$fieldName}>"));
+                expect($validationResult->isFailure())->toBeTrue();
             });
         });
 
-        describe('validateTagValue', function () {
-            test('Should succeed in border cases', function (string $candidate) {
+        describe('validateTagValue', function () use ($invokeValidation) {
+            test('Should succeed in border cases', function (string $candidate) use ($invokeValidation) {
                 $element = new Element;
-                $element->name = 'xLgr';
+                $element->name = Logradouro::FIELD_NAME;
                 $element->value = $candidate;
-                $logradouro = new Logradouro('parentTag');
-                $sut = new ReflectionMethod($logradouro, 'validateTagValue');
-                $sutResponse = $sut->invoke($logradouro, $element);
-                expect($sutResponse)->toBeInstanceOf(Result::class);
-                if ($sutResponse->isFailure()) {
-                    $this->fail(json_encode($sutResponse->getError()));
-                }
+                $validationResult = $invokeValidation('validateTagValue', $element);
 
-                expect($sutResponse->isSuccess())->toBeTrue();
+                expect($validationResult)
+                    ->toBeInstanceOf(Result::class)
+                    ->and($validationResult->isSuccess())->toBeTrue();
             })->with([
                 'min_length' => 'AB',
                 'max_length' => 'STRING WITH SIXTY CHARACTERS STRING WITH SIXTY CHARACTERS AB',
             ]);
 
-            test('Should fail if value is empty', function () {
-                $candidate = '';
+            test('Should fail if an invalid value is provided', function (mixed $candidate) use ($invokeValidation) {
                 $element = new Element;
-                $element->name = 'xLgr';
+                $element->name = Logradouro::FIELD_NAME;
                 $element->value = $candidate;
-                $logradouro = new Logradouro('parentTag');
-                $sut = new ReflectionMethod($logradouro, 'validateTagValue');
-                $sutResponse = $sut->invoke($logradouro, $element);
-                expect($sutResponse->isFailure())->toBeTrue();
-            });
+                $validationResult = $invokeValidation('validateTagValue', $element);
 
-            test('Should fail if value is too short', function () {
-                $candidate = 'A';
-                $element = new Element;
-                $element->name = 'xLgr';
-                $element->value = $candidate;
-                $logradouro = new Logradouro('parentTag');
-                $sut = new ReflectionMethod($logradouro, 'validateTagValue');
-                $sutResponse = $sut->invoke($logradouro, $element);
-                expect($sutResponse->isFailure())->toBeTrue();
-            });
-
-            test('Should fail if value is too long', function () {
-                $candidate = 'STRING WITH SIXTY ONE CHARACTERS STRING WITH SIXTY ONE ABCDEF';
-                $element = new Element;
-                $element->name = 'xLgr';
-                $element->value = $candidate;
-                $logradouro = new Logradouro('parentTag');
-                $sut = new ReflectionMethod($logradouro, 'validateTagValue');
-                $sutResponse = $sut->invoke($logradouro, $element);
-                expect($sutResponse->isFailure())->toBeTrue();
-            });
-
-            test('Should fail if a text value with invalid spaces is provided', function (string $candidate) {
-                $element = new Element;
-                $element->name = 'xLgr';
-                $element->value = $candidate;
-                $logradouro = new Logradouro('parentTag');
-                $sut = new ReflectionMethod($logradouro, 'validateTagValue');
-                $sutResponse = $sut->invoke($logradouro, $element);
-                expect($sutResponse->isFailure())->toBeTrue();
+                expect($validationResult->isFailure())->toBeTrue();
             })->with([
+                'null' => null,
+                'empty string' => '',
+                'too short' => 'A',
+                'too long' => 'STRING WITH SIXTY ONE CHARACTERS STRING WITH SIXTY ONE ABCDEF',
                 'leading space' => ' STREET',
                 'trailing space' => 'STREET ',
                 'nested spaces' => 'STREET WITH  SPACES',
