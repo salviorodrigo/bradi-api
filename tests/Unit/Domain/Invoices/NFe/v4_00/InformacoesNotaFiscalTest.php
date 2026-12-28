@@ -6,7 +6,6 @@ use BradiApi\Domain\Invoices\NFe\v4_00\InformacoesNotaFiscal;
 use BradiApi\Domain\Invoices\Templates\DFeAttribute;
 use BradiApi\Domain\Invoices\Templates\DFeElement;
 use BradiApi\Domain\Invoices\Templates\DFeElementCollection;
-use BradiApi\Domain\Xml\ValueObjects\Element;
 
 describe('InformacoesNotaFiscal', function () {
     test('Should succeed if InformacoesNotaFiscal is declared', function () {
@@ -445,29 +444,15 @@ describe('InformacoesNotaFiscal', function () {
         })->skip();
     });
 
-    $buildElement = function (string $xmlString): Element {
-        $element = new Element;
-        $element->parse($xmlString);
-
-        return $element;
-    };
-
-    $invokeValidation = function (string $methodName, string $xmlString) use ($buildElement) {
-        $invoiceInfo = new InformacoesNotaFiscal;
-        $validationMethod = new ReflectionMethod($invoiceInfo, $methodName);
-
-        return $validationMethod->invoke($invoiceInfo, $buildElement($xmlString));
-    };
-
-    describe('methods', function () use ($invokeValidation) {
-        describe('validateTagAttributes', function () use ($invokeValidation) {
-            test('Should succeed if all attributes are provided', function () use ($invokeValidation) {
-                $validationResult = $invokeValidation('validateTagAttributes', '<infNFe Id="NFe11260602393780000102550020009487041538119784" versao="4.00"></infNFe>');
+    describe('methods', function () {
+        describe('validateTagAttributes', function () {
+            test('Should succeed if all attributes are provided', function () {
+                $validationResult = $this->invokeValidation(InformacoesNotaFiscal::class, 'validateTagAttributes', '<infNFe Id="NFe11260602393780000102550020009487041538119784" versao="4.00"></infNFe>');
                 expect($validationResult->isSuccess())->toBeTrue();
             });
 
-            test('Should fail when required or allowed attributes are invalid', function (string $xmlString) use ($invokeValidation) {
-                $validationResult = $invokeValidation('validateTagAttributes', $xmlString);
+            test('Should fail when required or allowed attributes are invalid', function (string $xmlString) {
+                $validationResult = $this->invokeValidation(InformacoesNotaFiscal::class, 'validateTagAttributes', $xmlString);
                 expect($validationResult->isFailure())->toBeTrue();
             })->with([
                 'missing Id' => '<infNFe versao="4.00"></infNFe>',
@@ -476,7 +461,7 @@ describe('InformacoesNotaFiscal', function () {
             ]);
         });
 
-        describe('validateTagElements', function () use ($invokeValidation) {
+        describe('validateTagElements', function () {
             $requiredTags = [
                 'ide' => '<ide></ide>',
                 'emit' => '<emit></emit>',
@@ -492,23 +477,24 @@ describe('InformacoesNotaFiscal', function () {
                 return '<infNFe Id="NFe11260602393780000102550020009487041538119784" versao="4.00">' . $tagsXml . '</infNFe>';
             };
 
-            test('Should succeed if all required tags are provided', function () use ($invokeValidation, $requiredTags, $buildInfNFeTag) {
-                $validationResult = $invokeValidation('validateTagElements', $buildInfNFeTag($requiredTags));
+            test('Should succeed if all required tags are provided', function () use ($requiredTags, $buildInfNFeTag) {
+                $validationResult = $this->invokeValidation(InformacoesNotaFiscal::class, 'validateTagElements', $buildInfNFeTag($requiredTags));
                 expect($validationResult->isFailure())->toBeFalse();
             });
 
-            test('Should succeed if all available tags are provided', function () use ($invokeValidation) {
-                $validationResult = $invokeValidation(
+            test('Should succeed if all available tags are provided', function () {
+                $validationResult = $this->invokeValidation(
+                    InformacoesNotaFiscal::class,
                     'validateTagElements',
                     '<infNFe Id="NFe11260602393780000102550020009487041538119784" versao="4.00"><ide></ide><emit></emit><avulsa></avulsa><dest></dest><retirada></retirada><entrega></entrega><autXML></autXML><det nItem="1"></det><total></total><transp></transp><cobr></cobr><pag></pag><infIntermed></infIntermed><infAdic></infAdic><exporta></exporta><compra></compra><cana></cana><infRespTec></infRespTec></infNFe>'
                 );
                 expect($validationResult->isFailure())->toBeFalse();
             });
 
-            test('Should fail if a required tag is missing', function (string $missingTag) use ($invokeValidation, $requiredTags, $buildInfNFeTag) {
+            test('Should fail if a required tag is missing', function (string $missingTag) use ($requiredTags, $buildInfNFeTag) {
                 $tagsWithoutRequiredOne = $requiredTags;
                 unset($tagsWithoutRequiredOne[$missingTag]);
-                $validationResult = $invokeValidation('validateTagElements', $buildInfNFeTag($tagsWithoutRequiredOne));
+                $validationResult = $this->invokeValidation(InformacoesNotaFiscal::class, 'validateTagElements', $buildInfNFeTag($tagsWithoutRequiredOne));
 
                 expect($validationResult->isFailure())->toBeTrue();
             })->with([
@@ -520,23 +506,23 @@ describe('InformacoesNotaFiscal', function () {
                 'pag',
             ]);
 
-            test('Should fail if a not allowed tag is provided', function () use ($invokeValidation, $requiredTags, $buildInfNFeTag) {
+            test('Should fail if a not allowed tag is provided', function () use ($requiredTags, $buildInfNFeTag) {
                 $tagMapWithNotAllowedOne = $requiredTags;
                 $tagMapWithNotAllowedOne['unallowed'] = '<unallowed/>';
-                $validationResult = $invokeValidation('validateTagElements', $buildInfNFeTag($tagMapWithNotAllowedOne));
+                $validationResult = $this->invokeValidation(InformacoesNotaFiscal::class, 'validateTagElements', $buildInfNFeTag($tagMapWithNotAllowedOne));
 
                 expect($validationResult->isFailure())->toBeTrue();
             });
         });
 
-        describe('validateTagValue', function () use ($invokeValidation) {
-            test('Should succeed if no value is provided', function () use ($invokeValidation) {
-                $validationResult = $invokeValidation('validateTagValue', '<infNFe Id="NFe11260602393780000102550020009487041538119784" versao="4.00"></infNFe>');
+        describe('validateTagValue', function () {
+            test('Should succeed if no value is provided', function () {
+                $validationResult = $this->invokeValidation(InformacoesNotaFiscal::class, 'validateTagValue', '<infNFe Id="NFe11260602393780000102550020009487041538119784" versao="4.00"></infNFe>');
                 expect($validationResult->isSuccess())->toBeTrue();
             });
 
-            test('Should fail if a value is provided', function () use ($invokeValidation) {
-                $validationResult = $invokeValidation('validateTagValue', '<infNFe Id="NFe11260602393780000102550020009487041538119784" versao="4.00">value</infNFe>');
+            test('Should fail if a value is provided', function () {
+                $validationResult = $this->invokeValidation(InformacoesNotaFiscal::class, 'validateTagValue', '<infNFe Id="NFe11260602393780000102550020009487041538119784" versao="4.00">value</infNFe>');
                 expect($validationResult->isFailure())->toBeTrue();
             });
         });

@@ -29,43 +29,29 @@ describe('Logradouro', function () {
         });
     });
 
-    $buildElement = function (string $xmlString): Element {
-        $element = new Element;
-        $element->parse($xmlString);
-
-        return $element;
-    };
-
-    $invokeValidation = function (string $methodName, Element $element) {
-        $logradouro = new Logradouro('parentTag');
-        $validationMethod = new ReflectionMethod($logradouro, $methodName);
-
-        return $validationMethod->invoke($logradouro, $element);
-    };
-
-    describe('methods', function () use ($buildElement, $invokeValidation) {
-        describe('validateTagAttributes', function () use ($buildElement, $invokeValidation) {
-            test('Should fail if an attribute is provided', function () use ($buildElement, $invokeValidation) {
+    describe('methods', function () {
+        describe('validateTagAttributes', function () {
+            test('Should fail if an attribute is provided', function () {
                 $fieldName = Logradouro::FIELD_NAME;
-                $validationResult = $invokeValidation('validateTagAttributes', $buildElement("<{$fieldName} attribute=\"aValue\"></{$fieldName}>"));
+                $validationResult = $this->invokeValidation(Logradouro::class, 'validateTagAttributes', "<{$fieldName} attribute=\"aValue\"></{$fieldName}>");
                 expect($validationResult->isFailure())->toBeTrue();
             });
         });
 
-        describe('validateTagElements', function () use ($buildElement, $invokeValidation) {
-            test('Should fail if an element is provided', function () use ($buildElement, $invokeValidation) {
+        describe('validateTagElements', function () {
+            test('Should fail if an element is provided', function () {
                 $fieldName = Logradouro::FIELD_NAME;
-                $validationResult = $invokeValidation('validateTagElements', $buildElement("<{$fieldName}><unallowed/></{$fieldName}>"));
+                $validationResult = $this->invokeValidation(Logradouro::class, 'validateTagElements', "<{$fieldName}><unallowed/></{$fieldName}>");
                 expect($validationResult->isFailure())->toBeTrue();
             });
         });
 
-        describe('validateTagValue', function () use ($invokeValidation) {
-            test('Should succeed in border cases', function (string $candidate) use ($invokeValidation) {
+        describe('validateTagValue', function () {
+            test('Should succeed in border cases', function (string $candidate) {
                 $element = new Element;
                 $element->name = Logradouro::FIELD_NAME;
                 $element->value = $candidate;
-                $validationResult = $invokeValidation('validateTagValue', $element);
+                $validationResult = $this->invokeValidation(Logradouro::class, 'validateTagValue', $element);
 
                 expect($validationResult)
                     ->toBeInstanceOf(Result::class)
@@ -75,11 +61,11 @@ describe('Logradouro', function () {
                 'max_length' => 'STRING WITH SIXTY CHARACTERS STRING WITH SIXTY CHARACTERS AB',
             ]);
 
-            test('Should fail if an invalid value is provided', function (mixed $candidate) use ($invokeValidation) {
+            test('Should fail if an invalid value is provided', function (mixed $candidate) {
                 $element = new Element;
                 $element->name = Logradouro::FIELD_NAME;
                 $element->value = $candidate;
-                $validationResult = $invokeValidation('validateTagValue', $element);
+                $validationResult = $this->invokeValidation(Logradouro::class, 'validateTagValue', $element);
 
                 expect($validationResult->isFailure())->toBeTrue();
             })->with([

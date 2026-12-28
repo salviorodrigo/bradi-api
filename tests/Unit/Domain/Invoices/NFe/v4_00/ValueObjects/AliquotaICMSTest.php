@@ -29,33 +29,19 @@ describe('AliquotaICMS', function () {
         });
     });
 
-    $buildElement = function (string $xmlString): Element {
-        $element = new Element;
-        $element->parse($xmlString);
-
-        return $element;
-    };
-
-    $invokeValidation = function (string $methodName, Element $element) {
-        $valueObject = new AliquotaICMS('parentTag');
-        $validationMethod = new ReflectionMethod($valueObject, $methodName);
-
-        return $validationMethod->invoke($valueObject, $element);
-    };
-
-    describe('methods', function () use ($buildElement, $invokeValidation) {
-        describe('validateTagAttributes', function () use ($buildElement, $invokeValidation) {
-            test('Should fail if an attribute is provided', function () use ($buildElement, $invokeValidation) {
+    describe('methods', function () {
+        describe('validateTagAttributes', function () {
+            test('Should fail if an attribute is provided', function () {
                 $fieldName = AliquotaICMS::FIELD_NAME;
-                $validationResult = $invokeValidation('validateTagAttributes', $buildElement("<{$fieldName} attribute=\"aValue\"></{$fieldName}>"));
+                $validationResult = $this->invokeValidation(AliquotaICMS::class, 'validateTagAttributes', "<{$fieldName} attribute=\"aValue\"></{$fieldName}>");
                 expect($validationResult->isFailure())->toBeTrue();
             });
         });
 
-        describe('validateTagElements', function () use ($buildElement, $invokeValidation) {
-            test('Should fail if an element is provided', function () use ($buildElement, $invokeValidation) {
+        describe('validateTagElements', function () {
+            test('Should fail if an element is provided', function () {
                 $fieldName = AliquotaICMS::FIELD_NAME;
-                $validationResult = $invokeValidation('validateTagElements', $buildElement("<{$fieldName}><unallowed/></{$fieldName}>"));
+                $validationResult = $this->invokeValidation(AliquotaICMS::class, 'validateTagElements', "<{$fieldName}><unallowed/></{$fieldName}>");
                 expect($validationResult->isFailure())->toBeTrue();
             });
         });

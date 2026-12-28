@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use BradiApi\Domain\Invoices\NFe\v4_00\InformacoesAdicionais;
 use BradiApi\Domain\Invoices\Templates\DFeElement;
-use BradiApi\Domain\Xml\ValueObjects\Element;
 
 describe('InformacoesAdicionais', function () {
     test('Should succeed if InformacoesAdicionais is declared', function () {
@@ -149,39 +148,27 @@ describe('InformacoesAdicionais', function () {
         })->skip();
     });
 
-    $buildElement = function (string $xmlString): Element {
-        $element = new Element;
-        $element->parse($xmlString);
-
-        return $element;
-    };
-
-    $invokeValidation = function (string $methodName, string $xmlString) use ($buildElement) {
-        $additionalInfo = new InformacoesAdicionais;
-        $validationMethod = new ReflectionMethod($additionalInfo, $methodName);
-
-        return $validationMethod->invoke($additionalInfo, $buildElement($xmlString));
-    };
-
-    describe('methods', function () use ($invokeValidation) {
-        describe('validateTagAttributes', function () use ($invokeValidation) {
-            test('Should fail if an attribute is provided', function () use ($invokeValidation) {
-                $validationResult = $invokeValidation('validateTagAttributes', '<infAdic attribute="value"></infAdic>');
+    describe('methods', function () {
+        describe('validateTagAttributes', function () {
+            test('Should fail if an attribute is provided', function () {
+                $validationResult = $this->invokeValidation(InformacoesAdicionais::class, 'validateTagAttributes', '<infAdic attribute="value"></infAdic>');
                 expect($validationResult->isFailure())->toBeTrue();
             });
         });
 
-        describe('validateTagElements', function () use ($invokeValidation) {
-            test('Should succeed if all available tags are provided', function () use ($invokeValidation) {
-                $validationResult = $invokeValidation(
+        describe('validateTagElements', function () {
+            test('Should succeed if all available tags are provided', function () {
+                $validationResult = $this->invokeValidation(
+                    InformacoesAdicionais::class,
                     'validateTagElements',
                     '<infAdic><infAdFisco/><infCpl/><obsCont/><obsFisco/><procRef/></infAdic>'
                 );
                 expect($validationResult->isFailure())->toBeFalse();
             });
 
-            test('Should fail if a not allowed tag is provided', function () use ($invokeValidation) {
-                $validationResult = $invokeValidation(
+            test('Should fail if a not allowed tag is provided', function () {
+                $validationResult = $this->invokeValidation(
+                    InformacoesAdicionais::class,
                     'validateTagElements',
                     '<infAdic><infAdFisco/><infCpl/><obsCont/><obsFisco/><procRef/><unallowed/></infAdic>'
                 );
@@ -189,9 +176,9 @@ describe('InformacoesAdicionais', function () {
             });
         });
 
-        describe('validateTagValue', function () use ($invokeValidation) {
-            test('Should fail if a value is provided', function () use ($invokeValidation) {
-                $validationResult = $invokeValidation('validateTagValue', '<infAdic>value</infAdic>');
+        describe('validateTagValue', function () {
+            test('Should fail if a value is provided', function () {
+                $validationResult = $this->invokeValidation(InformacoesAdicionais::class, 'validateTagValue', '<infAdic>value</infAdic>');
                 expect($validationResult->isFailure())->toBeTrue();
             });
         });
