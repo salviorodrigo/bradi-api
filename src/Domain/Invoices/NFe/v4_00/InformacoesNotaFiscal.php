@@ -45,7 +45,7 @@ final class InformacoesNotaFiscal extends DFeElement
     // public ?Cobranca $cobr;
     public InformacoesPagamento $pag;
     // public ?InformacoesIntermediario $infIntermed;
-    // public ?InformacoesAdicionais $infAdic;
+    public ?InformacoesAdicionais $infAdic;
     // public ?Exportacao $exporta;
     // public ?Compra $compra;
     // public ?Cana $cana;
