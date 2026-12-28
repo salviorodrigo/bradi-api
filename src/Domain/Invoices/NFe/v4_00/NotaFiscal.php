@@ -27,7 +27,7 @@ final class NotaFiscal extends DFeElement
     public const array CHILD_ELEMENTS_ON_SEQUENCE = ['infNFe', 'Signature'];
 
     public InformacoesNotaFiscal $infNFe;
-    // public Signature $Signature;
+    public Signature $Signature;
 
     /** @return array<Validator> */
     protected function tagElementsValidators(): array

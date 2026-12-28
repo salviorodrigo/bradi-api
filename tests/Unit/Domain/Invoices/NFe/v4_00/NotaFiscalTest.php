@@ -67,7 +67,7 @@ describe('NotaFiscal', function () {
                 $sut = $reflectedProperty->getType();
                 expect($sut->allowsNull())->toBeFalse();
             });
-        })->skip();
+        });
     });
 
     describe('methods', function () {
