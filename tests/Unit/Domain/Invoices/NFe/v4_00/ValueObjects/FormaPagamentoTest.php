@@ -30,7 +30,7 @@ describe('FormaPagamento', function () {
 
     describe('methods', function () {
         describe('tagAttributesValidators', function () {
-            test('Should fail if some attribute is provided', function () {
+            test('Should fail if an attribute is provided', function () {
                 $xmlString = '<indPag attribute="aValue"></indPag>';
                 $xmlElement = new Element;
                 $xmlElement->parse($xmlString);

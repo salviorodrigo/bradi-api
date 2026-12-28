@@ -29,30 +29,34 @@ describe('InscricaoEstadual', function () {
         });
     });
 
-    describe('methods', function () {
-        describe('validateTagAttributes', function () {
-            test('Should fail if some attribute is provided', function () {
-                $targetClass = new InscricaoEstadual('parentTag');
-                $fieldName = (new ReflectionClass($targetClass))->getConstant('FIELD_NAME');
-                $xmlString = "<{$fieldName} attribute=\"aValue\"></{$fieldName}>";
-                $xmlElement = new Element;
-                $xmlElement->parse($xmlString);
-                $sut = new ReflectionMethod($targetClass, 'validateTagAttributes');
-                $sutResponse = $sut->invoke($targetClass, $xmlElement);
-                expect($sutResponse->isFailure())->toBeTrue();
+    $buildElement = function (string $xmlString): Element {
+        $element = new Element;
+        $element->parse($xmlString);
+
+        return $element;
+    };
+
+    $invokeValidation = function (string $methodName, Element $element) {
+        $valueObject = new InscricaoEstadual('parentTag');
+        $validationMethod = new ReflectionMethod($valueObject, $methodName);
+
+        return $validationMethod->invoke($valueObject, $element);
+    };
+
+    describe('methods', function () use ($buildElement, $invokeValidation) {
+        describe('validateTagAttributes', function () use ($buildElement, $invokeValidation) {
+            test('Should fail if an attribute is provided', function () use ($buildElement, $invokeValidation) {
+                $fieldName = InscricaoEstadual::FIELD_NAME;
+                $validationResult = $invokeValidation('validateTagAttributes', $buildElement("<{$fieldName} attribute=\"aValue\"></{$fieldName}>"));
+                expect($validationResult->isFailure())->toBeTrue();
             });
         });
 
-        describe('validateTagElements', function () {
-            test('Should fail if some element is provided', function () {
-                $targetClass = new InscricaoEstadual('parentTag');
-                $fieldName = (new ReflectionClass($targetClass))->getConstant('FIELD_NAME');
-                $xmlString = "<{$fieldName}><unallowed/></{$fieldName}>";
-                $xmlElement = new Element;
-                $xmlElement->parse($xmlString);
-                $sut = new ReflectionMethod($targetClass, 'validateTagElements');
-                $sutResponse = $sut->invoke($targetClass, $xmlElement);
-                expect($sutResponse->isFailure())->toBeTrue();
+        describe('validateTagElements', function () use ($buildElement, $invokeValidation) {
+            test('Should fail if an element is provided', function () use ($buildElement, $invokeValidation) {
+                $fieldName = InscricaoEstadual::FIELD_NAME;
+                $validationResult = $invokeValidation('validateTagElements', $buildElement("<{$fieldName}><unallowed/></{$fieldName}>"));
+                expect($validationResult->isFailure())->toBeTrue();
             });
         });
 

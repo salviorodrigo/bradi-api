@@ -28,28 +28,34 @@ describe('MeioDePagamento', function () {
         });
     });
 
-    describe('methods', function () {
-        describe('validateTagAttributes', function () {
-            test('Should fails if some attribute is provided', function () {
-                $xmlString = '<tPag attribute="aValue"></tPag>';
-                $xmlElement = new Element;
-                $xmlElement->parse($xmlString);
-                $targetClass = new MeioDePagamento('parentTag');
-                $sut = new ReflectionMethod($targetClass, 'validateTagAttributes');
-                $sutResponse = $sut->invoke($targetClass, $xmlElement);
-                expect($sutResponse->isFailure())->toBeTrue();
+    $buildElement = function (string $xmlString): Element {
+        $element = new Element;
+        $element->parse($xmlString);
+
+        return $element;
+    };
+
+    $invokeValidation = function (string $methodName, Element $element) {
+        $valueObject = new MeioDePagamento('parentTag');
+        $validationMethod = new ReflectionMethod($valueObject, $methodName);
+
+        return $validationMethod->invoke($valueObject, $element);
+    };
+
+    describe('methods', function () use ($buildElement, $invokeValidation) {
+        describe('validateTagAttributes', function () use ($buildElement, $invokeValidation) {
+            test('Should fail if an attribute is provided', function () use ($buildElement, $invokeValidation) {
+                $fieldName = MeioDePagamento::FIELD_NAME;
+                $validationResult = $invokeValidation('validateTagAttributes', $buildElement("<{$fieldName} attribute=\"aValue\"></{$fieldName}>"));
+                expect($validationResult->isFailure())->toBeTrue();
             });
         });
 
-        describe('validateTagElements', function () {
-            test('Should fail if some element is provided', function () {
-                $xmlString = '<tPag><unallowed/></tPag>';
-                $xmlElement = new Element;
-                $xmlElement->parse($xmlString);
-                $targetClass = new MeioDePagamento('parentTag');
-                $sut = new ReflectionMethod($targetClass, 'validateTagElements');
-                $sutResponse = $sut->invoke($targetClass, $xmlElement);
-                expect($sutResponse->isFailure())->toBeTrue();
+        describe('validateTagElements', function () use ($buildElement, $invokeValidation) {
+            test('Should fail if an element is provided', function () use ($buildElement, $invokeValidation) {
+                $fieldName = MeioDePagamento::FIELD_NAME;
+                $validationResult = $invokeValidation('validateTagElements', $buildElement("<{$fieldName}><unallowed/></{$fieldName}>"));
+                expect($validationResult->isFailure())->toBeTrue();
             });
         });
 
