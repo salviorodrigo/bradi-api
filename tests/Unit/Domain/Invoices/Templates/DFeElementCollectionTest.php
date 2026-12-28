@@ -3,12 +3,13 @@
 declare(strict_types=1);
 
 use BradiApi\Domain\Common\ValueObjects\Result;
-use BradiApi\Domain\Invoices\Templates\DFeElement;
 use BradiApi\Domain\Invoices\Templates\DFeElementCollection;
 use BradiApi\Domain\Xml\ValueObjects\Element;
 use BradiApi\Tests\Doubles\Domain\Invoices\NFe\FakeAfterRemovalHookDFeElementCollection;
 use BradiApi\Tests\Doubles\Domain\Invoices\NFe\FakeDFeElement;
 use BradiApi\Tests\Doubles\Domain\Invoices\NFe\FakeDFeElementCollection;
+use BradiApi\Tests\Doubles\Domain\Invoices\NFe\FakeInvalidBaseClassDFeElementCollection;
+use BradiApi\Tests\Doubles\Domain\Invoices\NFe\FakeInvalidElementBaseClassDFeElementCollection;
 use BradiApi\Tests\Doubles\Domain\Invoices\NFe\FakeSortedDFeElementCollection;
 use BradiApi\Tests\TestCase;
 
@@ -30,35 +31,13 @@ describe('DFeElementCollection', function () {
         });
 
         test('Should throw when BASE_CLASS constant is not defined in child class', function () {
-            expect(fn () => new class extends DFeElementCollection
-            {
-                protected const string BASE_CLASS = '';
-
-                protected const string FIELD_NAME = 'fakeTag';
-
-                protected function collectionValidators(): array
-                {
-                    return [];
-                }
-
-                protected function afterElementRemoval(DFeElement $element): void {}
-            })->toThrow(Exception::class, 'BASE_CLASS constant must be defined in the child class.');
+            expect(fn () => new FakeInvalidBaseClassDFeElementCollection)
+                ->toThrow(Exception::class, 'BASE_CLASS constant must be defined in the child class.');
         });
 
         test('Should throw when BASE_CLASS is not a subclass of DFeElement', function () {
-            expect(fn () => new class extends DFeElementCollection
-            {
-                protected const string BASE_CLASS = Element::class;
-
-                protected const string FIELD_NAME = 'fakeTag';
-
-                protected function collectionValidators(): array
-                {
-                    return [];
-                }
-
-                protected function afterElementRemoval(DFeElement $element): void {}
-            })->toThrow(Exception::class, 'BASE_CLASS must be a subclass of DFeElement.');
+            expect(fn () => new FakeInvalidElementBaseClassDFeElementCollection)
+                ->toThrow(Exception::class, 'BASE_CLASS must be a subclass of DFeElement.');
         });
     });
 
