@@ -14,6 +14,28 @@ Guia de uso: consulte `docs/history/README.md`.
 
 ---
 
+## 2026-12-27
+
+### Added
+
+- Escopo: Domain/Invoices, Tests
+- Descricao: `DFeElementCollection` ganhou o metodo final `remove(DFeElement $element)`. A remocao agora valida se a mesma instancia existe na colecao, remove e reindexa o array interno, executa o hook protegido abstrato `afterElementRemoval()` e sincroniza o XML fonte no mesmo fluxo.
+- Arquivos:
+  - `src/Domain/Invoices/Templates/DFeElementCollection.php`
+  - `tests/Unit/Domain/Invoices/Templates/DFeElementCollectionTest.php`
+- Impacto: padroniza a remocao de elementos em todas as colecoes DFe, evitando manipulacao manual da propriedade `collection` e garantindo sincronizacao consistente de XML apos remover itens.
+- Evidencia: `composer lint` (PASS) e `composer test` (PASS: 2305 passed, 308 skipped).
+
+### Added
+
+- Escopo: Domain/Invoices/NFe/v4_00, Tests
+- Descricao: `DetalhamentoItemCollection` passou a sobrescrever `afterElementRemoval()` para reenumerar os `nItem` remanescentes em sequencia (`1..N`) dentro do fluxo padrao de `remove()`.
+- Arquivos:
+  - `src/Domain/Invoices/NFe/v4_00/DetalhamentoItemCollection.php`
+  - `tests/Unit/Domain/Invoices/NFe/v4_00/DetalhamentoItemCollectionTest.php`
+- Impacto: ao remover um `det`, o XML permanece consistente com numeracao contigua de itens, sem lacunas de `nItem`.
+- Evidencia: `./vendor/bin/pest tests/Unit/Domain/Invoices/Templates/DFeElementCollectionTest.php tests/Unit/Domain/Invoices/NFe/v4_00/DetalhamentoItemCollectionTest.php` (PASS: 28 testes, 52 assercoes), `composer lint` (PASS) e `composer test` (PASS).
+
 ## 2026-08-11
 
 ### Fixed

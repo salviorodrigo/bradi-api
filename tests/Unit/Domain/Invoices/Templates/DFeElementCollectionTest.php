@@ -3,8 +3,10 @@
 declare(strict_types=1);
 
 use BradiApi\Domain\Common\ValueObjects\Result;
+use BradiApi\Domain\Invoices\Templates\DFeElement;
 use BradiApi\Domain\Invoices\Templates\DFeElementCollection;
 use BradiApi\Domain\Xml\ValueObjects\Element;
+use BradiApi\Tests\Doubles\Domain\Invoices\NFe\FakeAfterRemovalHookDFeElementCollection;
 use BradiApi\Tests\Doubles\Domain\Invoices\NFe\FakeDFeElement;
 use BradiApi\Tests\Doubles\Domain\Invoices\NFe\FakeDFeElementCollection;
 use BradiApi\Tests\Doubles\Domain\Invoices\NFe\FakeSortedDFeElementCollection;
@@ -38,6 +40,8 @@ describe('DFeElementCollection', function () {
                 {
                     return [];
                 }
+
+                protected function afterElementRemoval(DFeElement $element): void {}
             })->toThrow(Exception::class, 'BASE_CLASS constant must be defined in the child class.');
         });
 
@@ -52,6 +56,8 @@ describe('DFeElementCollection', function () {
                 {
                     return [];
                 }
+
+                protected function afterElementRemoval(DFeElement $element): void {}
             })->toThrow(Exception::class, 'BASE_CLASS must be a subclass of DFeElement.');
         });
     });
@@ -170,6 +176,53 @@ describe('DFeElementCollection', function () {
 
             expect(fn () => $this->sut->add($element))
                 ->toThrow(InvalidArgumentException::class, 'The same DFeElement instance is already present in this collection.');
+        });
+    });
+
+    describe('::remove()', function () {
+        test('Should remove a DFeElement instance from the collection', function () {
+            $firstElement = new FakeDFeElement;
+            $firstElement->value = 'first';
+            $secondElement = new FakeDFeElement;
+            $secondElement->value = 'second';
+
+            $this->sut->add($firstElement);
+            $this->sut->add($secondElement);
+
+            $this->sut->remove($firstElement);
+
+            expect($this->sut->collection)->toHaveCount(1)
+                ->and($this->sut->collection[0])->toBe($secondElement)
+                ->and($this->sut->toString())->toBe('<FakeTag>second</FakeTag>');
+        });
+
+        test('Should execute afterElementRemoval hook before syncing source XML', function () {
+            $firstElement = new FakeDFeElement;
+            $firstElement->value = 'first';
+            $secondElement = new FakeDFeElement;
+            $secondElement->value = 'second';
+
+            $sut = new FakeAfterRemovalHookDFeElementCollection;
+
+            $sut->add($firstElement);
+            $sut->add($secondElement);
+            $sut->elementToMutate = $secondElement;
+            $sut->remove($firstElement);
+
+            expect($sut->hookWasCalled)->toBeTrue()
+                ->and($sut->toString())->toBe('<FakeTag>second-updated</FakeTag>');
+        });
+
+        test('Should throw when removing a DFeElement that is not present in the collection', function () {
+            $registeredElement = new FakeDFeElement;
+            $registeredElement->value = 'registered';
+            $missingElement = new FakeDFeElement;
+            $missingElement->value = 'missing';
+
+            $this->sut->add($registeredElement);
+
+            expect(fn () => $this->sut->remove($missingElement))
+                ->toThrow(InvalidArgumentException::class, 'Cannot remove element from');
         });
     });
 

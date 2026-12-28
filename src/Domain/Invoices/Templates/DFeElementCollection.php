@@ -137,15 +137,28 @@ abstract class DFeElementCollection
         $this->sync();
     }
 
-    public function exists(DFeElement $element): bool
+    final public function remove(DFeElement $element): void
     {
-        foreach ($this->collection as $registeredElement) {
-            if ($registeredElement === $element) {
-                return true;
-            }
+        $elementIndex = $this->findElementIndex($element);
+        if ($elementIndex === null) {
+            throw new InvalidArgumentException(sprintf(
+                'Cannot remove element from "%s": instance of "%s" is not present in collection.',
+                static::class,
+                $element::class
+            ));
         }
 
-        return false;
+        unset($this->collection[$elementIndex]);
+        $this->collection = array_values($this->collection);
+
+        $this->afterElementRemoval($element);
+
+        $this->sync();
+    }
+
+    public function exists(DFeElement $element): bool
+    {
+        return $this->findElementIndex($element) !== null;
     }
 
     abstract protected function collectionValidators(): array;
@@ -154,6 +167,8 @@ abstract class DFeElementCollection
     {
         return null;
     }
+
+    abstract protected function afterElementRemoval(DFeElement $element): void;
 
     /** @return Result<null|ApiError> */
     final protected function validateRootTag(Element $parentElement): Result
@@ -202,6 +217,17 @@ abstract class DFeElementCollection
         }
 
         $this->collection = $sortedCollection;
+    }
+
+    private function findElementIndex(DFeElement $element): ?int
+    {
+        foreach ($this->collection as $index => $registeredElement) {
+            if ($registeredElement === $element) {
+                return $index;
+            }
+        }
+
+        return null;
     }
 
     final public function __toString(): string

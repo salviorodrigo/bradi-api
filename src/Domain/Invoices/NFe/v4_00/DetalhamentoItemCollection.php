@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace BradiApi\Domain\Invoices\NFe\v4_00;
 
+use BradiApi\Domain\Invoices\Templates\DFeElement;
 use BradiApi\Domain\Invoices\Templates\DFeElementCollection;
 use BradiApi\Domain\Xml\Validators\MaxDFeCollectionSizeValidator;
 use RuntimeException;
@@ -31,6 +32,11 @@ class DetalhamentoItemCollection extends DFeElementCollection
         };
     }
 
+    protected function afterElementRemoval(DFeElement $element): void
+    {
+        $this->renumberItems();
+    }
+
     private function resolveItemOrder(DetalhamentoItem $item): int
     {
         if (! isset($item->nItem) || $item->nItem->value === null || ! is_numeric($item->nItem->value)) {
@@ -42,5 +48,12 @@ class DetalhamentoItemCollection extends DFeElementCollection
         }
 
         return (int) $item->nItem->value;
+    }
+
+    private function renumberItems(): void
+    {
+        foreach ($this->collection as $index => $item) {
+            $item->nItem->value = (string) ($index + 1);
+        }
     }
 }
