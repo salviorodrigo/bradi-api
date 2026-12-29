@@ -132,7 +132,7 @@ abstract class DFeElement
             }
         }
 
-        return Result::makeSuccess(null);
+        return Result::makeSuccess();
     }
 
     /** @return Result<null|ApiError> */
@@ -265,7 +265,8 @@ abstract class DFeElement
 
         $this->resolveSourceSequence();
 
-        if ($this->source->value !== $this->value) {
+        $sourceValue = isset($this->source->value) ? $this->source->value : null;
+        if ($sourceValue !== $this->value) {
             $this->source->value = $this->value;
         }
     }
@@ -392,13 +393,6 @@ abstract class DFeElement
         }
 
         return $elementsList;
-    }
-
-    private function hasChildData(): bool
-    {
-        $propsMetadata = $this->listChildElements();
-
-        return array_reduce($propsMetadata, fn (bool $carry, DFeElementPropertyMetadata $property) => $carry || $property->isSet, false);
     }
 
     final public function __toString(): string

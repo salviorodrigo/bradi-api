@@ -60,9 +60,9 @@ describe('Element', function () {
                 expect($valueType->allowsNull())->toBeTrue();
             });
 
-            test('Should default to null', function () {
+            test('Should default unset', function () {
                 $sut = new Element;
-                expect($sut->value)->toBeNull();
+                expect(isset($sut->value))->toBeFalse();
             });
         });
 
