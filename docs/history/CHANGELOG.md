@@ -14,6 +14,28 @@ Guia de uso: consulte `docs/history/README.md`.
 
 ---
 
+## 2026-12-29
+
+### Added
+
+- Escopo: Domain/Invoices/Validators, Tests
+- Descricao: Adicionado `ExactlyOneTagValidator` para cenarios de grupo de escolha (XOR), onde exatamente uma tag entre opcoes permitidas deve existir.
+- Arquivos:
+  - `src/Domain/Invoices/Validators/ExactlyOneTagValidator.php`
+  - `tests/Unit/Domain/Invoices/Validators/ExactlyOneTagValidatorTest.php`
+- Impacto: permite validar grupos XML mutuamente exclusivos sem reutilizar validadores semanticos de "um ou mais".
+- Evidencia: `./vendor/bin/pest tests/Unit/Domain/Invoices/Validators/ExactlyOneTagValidatorTest.php tests/Unit/Domain/Invoices/NFe/v4_00/IcmsTest.php` (PASS).
+
+### Changed
+
+- Escopo: Domain/Invoices/NFe/v4_00, Tests
+- Descricao: `IcmsProduto` passou a validar o grupo `ICMS` como escolha entre opcoes de tributacao via `ExactlyOneTagValidator` + `AllowedTagsValidator`, com lista explicita de tags de ICMS suportadas pelo schema da NFe.
+- Arquivos:
+  - `src/Domain/Invoices/NFe/v4_00/IcmsProduto.php`
+  - `tests/Unit/Domain/Invoices/NFe/v4_00/IcmsTest.php`
+- Impacto: `ICMS` falha quando nao informa nenhum grupo, quando informa mais de um grupo ao mesmo tempo, ou quando inclui tag nao permitida.
+- Evidencia: `./vendor/bin/pest tests/Unit/Domain/Invoices/Validators/ExactlyOneTagValidatorTest.php tests/Unit/Domain/Invoices/NFe/v4_00/IcmsTest.php` (PASS).
+
 ## 2026-12-27
 
 ### Added

@@ -392,7 +392,7 @@ describe('IcmsProduto', function () {
         });
 
         describe('validateTagElements', function () {
-            test('Should succeed if all required tags is provided', function () {
+            test('Should succeed if a valid ICMS group tag is provided', function () {
                 $xmlString = '<ICMS><ICMS00></ICMS00></ICMS>';
                 $xmlElement = new Element;
                 $xmlElement->parse($xmlString);
@@ -402,7 +402,17 @@ describe('IcmsProduto', function () {
                 expect($sutResponse->isSuccess())->toBeTrue();
             });
 
-            test('Should fail if ICMS00 tag isnt provided', function () {
+            test('Should succeed if a different allowed ICMS group tag is provided', function () {
+                $xmlString = '<ICMS><ICMS10></ICMS10></ICMS>';
+                $xmlElement = new Element;
+                $xmlElement->parse($xmlString);
+                $icms = new IcmsProduto;
+                $sut = new ReflectionMethod($icms, 'validateTagElements');
+                $sutResponse = $sut->invoke($icms, $xmlElement);
+                expect($sutResponse->isSuccess())->toBeTrue();
+            });
+
+            test('Should fail if no ICMS group tag is provided', function () {
                 $xmlString = '<ICMS></ICMS>';
                 $xmlElement = new Element;
                 $xmlElement->parse($xmlString);
@@ -412,14 +422,24 @@ describe('IcmsProduto', function () {
                 expect($sutResponse->isFailure())->toBeTrue();
             });
 
-            test('Should succeed if an unallowed tag is provided', function () {
+            test('Should fail if more than one ICMS group tag is provided', function () {
+                $xmlString = '<ICMS><ICMS00></ICMS00><ICMS10></ICMS10></ICMS>';
+                $xmlElement = new Element;
+                $xmlElement->parse($xmlString);
+                $icms = new IcmsProduto;
+                $sut = new ReflectionMethod($icms, 'validateTagElements');
+                $sutResponse = $sut->invoke($icms, $xmlElement);
+                expect($sutResponse->isFailure())->toBeTrue();
+            });
+
+            test('Should fail if an unallowed tag is provided', function () {
                 $xmlString = '<ICMS><unallowed></unallowed><ICMS00></ICMS00></ICMS>';
                 $xmlElement = new Element;
                 $xmlElement->parse($xmlString);
                 $icms = new IcmsProduto;
                 $sut = new ReflectionMethod($icms, 'validateTagElements');
                 $sutResponse = $sut->invoke($icms, $xmlElement);
-                expect($sutResponse->isSuccess())->toBeTrue();
+                expect($sutResponse->isFailure())->toBeTrue();
             });
         });
 
