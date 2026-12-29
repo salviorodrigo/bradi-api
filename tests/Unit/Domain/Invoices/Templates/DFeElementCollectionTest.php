@@ -73,8 +73,7 @@ describe('DFeElementCollection', function () {
                 $this->fail(json_encode($parseResult->getError()));
             }
 
-            expect($parseResult->getData())->toBe($this->sut)
-                ->and(count($this->sut->collection))->toBe(1)
+            expect(count($this->sut->collection))->toBe(1)
                 ->and($this->sut->collection[0])->toBeInstanceOf(FakeDFeElement::class)
                 ->and($this->sut->collection[0]->value)->toBe('first');
         });
@@ -140,21 +139,26 @@ describe('DFeElementCollection', function () {
             $element = new FakeDFeElement;
             $element->value = 'first';
 
-            $this->sut->add($element);
+            $addResult = $this->sut->add($element);
 
-            expect($this->sut->collection)->toHaveCount(1)
+            expect($addResult)->toBeInstanceOf(Result::class)
+                ->and($addResult->isSuccess())->toBeTrue()
+                ->and($this->sut->collection)->toHaveCount(1)
                 ->and($this->sut->collection[0])->toBe($element)
                 ->and($this->sut->toString())->toBe('<FakeTag>first</FakeTag>');
         });
 
-        test('Should reject the same DFeElement instance more than once', function () {
+        test('Should fail when adding the same DFeElement instance twice', function () {
             $element = new FakeDFeElement;
             $element->value = 'first';
 
             $this->sut->add($element);
 
-            expect(fn () => $this->sut->add($element))
-                ->toThrow(InvalidArgumentException::class, 'The same DFeElement instance is already present in this collection.');
+            $secondAddResult = $this->sut->add($element);
+
+            expect($secondAddResult->isFailure())->toBeTrue()
+                ->and($secondAddResult->getError()->details[0]->messages)
+                ->toContain('Item must be unique within the collection.');
         });
     });
 
@@ -175,7 +179,7 @@ describe('DFeElementCollection', function () {
                 ->and($this->sut->toString())->toBe('<FakeTag>second</FakeTag>');
         });
 
-        test('Should execute afterElementRemoval hook before syncing source XML', function () {
+        test('Should execute afterItemRemoval hook before syncing source XML', function () {
             $firstElement = new FakeDFeElement;
             $firstElement->value = 'first';
             $secondElement = new FakeDFeElement;

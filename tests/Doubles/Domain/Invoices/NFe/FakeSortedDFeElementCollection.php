@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace BradiApi\Tests\Doubles\Domain\Invoices\NFe;
 
-use BradiApi\Domain\Invoices\Templates\DFeElement;
 use BradiApi\Domain\Invoices\Templates\DFeElementCollection;
 
 final class FakeSortedDFeElementCollection extends DFeElementCollection
@@ -16,17 +15,18 @@ final class FakeSortedDFeElementCollection extends DFeElementCollection
         return [];
     }
 
-    protected function collectionSortingRule(): ?callable
+    protected function collectionItemValidators(): array
     {
-        return function (array $collection): array {
-            usort(
-                $collection,
-                fn (FakeDFeElement $left, FakeDFeElement $right): int => strcmp((string) $right->value, (string) $left->value)
-            );
-
-            return $collection;
-        };
+        return [];
     }
 
-    protected function afterElementRemoval(DFeElement $element): void {}
+    protected function sortCollectionRoutine(): void
+    {
+        usort(
+            $this->collection,
+            fn (FakeDFeElement $left, FakeDFeElement $right): int => strcmp((string) $right->value, (string) $left->value)
+        );
+    }
+
+    protected function afterItemRemovalRoutine(): void {}
 }

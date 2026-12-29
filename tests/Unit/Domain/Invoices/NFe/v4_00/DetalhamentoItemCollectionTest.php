@@ -9,10 +9,10 @@ use BradiApi\Domain\Invoices\Templates\DFeElementCollection;
 use BradiApi\Domain\Xml\ValueObjects\Element;
 
 describe('DetalhamentoItemCollection', function () {
-    test('Should succeed if detalhamentoItem$detalhamentoItem is declared', function () {
-        $nameSpace = 'BradiApi\Domain\Invoices\NFe\v4_00';
-        $sut = $nameSpace . '\\DetalhamentoItemCollection';
-        expect(class_exists($sut))->toBeTrue();
+    test('Should be declared in the expected namespace', function () {
+        $namespace = 'BradiApi\Domain\Invoices\NFe\v4_00';
+        $className = $namespace . '\\DetalhamentoItemCollection';
+        expect(class_exists($className))->toBeTrue();
     });
 
     test('Should succeed if DetalhamentoItemCollection extends DFeElementCollection', function () {
@@ -86,10 +86,14 @@ describe('DetalhamentoItemCollection', function () {
             test('Should succeed if a valid collection of DetalhamentoItem elements is provided', function () {
                 $xmlString = '<root><det nItem="1"></det><det nItem="2"></det><det nItem="3"></det></root>';
                 $xmlElement = new Element;
-                $xmlElement->parse($xmlString);
+                $parseResult = $xmlElement->parse($xmlString);
+                if ($parseResult->isFailure()) {
+                    $this->fail(json_encode($parseResult->getError()));
+                }
+
                 $detalhamentoItem = new DetalhamentoItemCollection($xmlElement->name);
-                $sut = new ReflectionMethod($detalhamentoItem, 'validateCollection');
-                $sutResponse = $sut->invoke($detalhamentoItem, $xmlElement->{'det'});
+                $validateCollectionMethod = new ReflectionMethod($detalhamentoItem, 'validateCollection');
+                $sutResponse = $validateCollectionMethod->invoke($detalhamentoItem, $xmlElement);
                 expect($sutResponse->isSuccess())->toBeTrue();
             });
 
@@ -100,11 +104,17 @@ describe('DetalhamentoItemCollection', function () {
                 }
                 $xmlString .= '</root>';
                 $xmlElement = new Element;
-                $xmlElement->parse($xmlString);
+                $parseResult = $xmlElement->parse($xmlString);
+                if ($parseResult->isFailure()) {
+                    $this->fail(json_encode($parseResult->getError()));
+                }
+
                 $detalhamentoItem = new DetalhamentoItemCollection($xmlElement->name);
-                $sut = new ReflectionMethod($detalhamentoItem, 'validateCollection');
-                $sutResponse = $sut->invoke($detalhamentoItem, $xmlElement->{'det'});
-                expect($sutResponse->isFailure())->toBeTrue();
+                $validateCollectionMethod = new ReflectionMethod($detalhamentoItem, 'validateCollection');
+                $sutResponse = $validateCollectionMethod->invoke($detalhamentoItem, $xmlElement);
+                expect($sutResponse->isFailure())->toBeTrue()
+                    ->and($sutResponse->getError()->details[0]->messages)
+                    ->toContain('Collection size exceeds maximum of 990. 991 items given.');
             });
         });
     });

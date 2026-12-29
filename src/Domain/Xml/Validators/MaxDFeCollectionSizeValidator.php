@@ -11,21 +11,15 @@ use InvalidArgumentException;
 
 class MaxDFeCollectionSizeValidator implements Validator
 {
-    public function __construct(private readonly int $maxSize) {}
+    public function __construct(private readonly string $fieldName, private readonly int $maxSize) {}
 
     public function check(mixed $candidate): Result
     {
-        if (! is_array($candidate) && ! is_object($candidate)) {
-            return Result::makeFailure(new InvalidArgumentException('Candidate must be an array or an object.'));
+        if (! $candidate instanceof Element) {
+            return Result::makeFailure(new InvalidArgumentException('Candidate must be an Element::class.'));
         }
 
-        foreach ($candidate as $item) {
-            if (! (is_a($item, Element::class, true))) {
-                return Result::makeFailure(new InvalidArgumentException('All items in the collection must be an Element.'));
-            }
-        }
-
-        $collectionSize = count($candidate);
+        $collectionSize = count($candidate->list($this->fieldName));
         if ($collectionSize > $this->maxSize) {
             return Result::makeFailure(new InvalidArgumentException("Collection size exceeds maximum of {$this->maxSize}. {$collectionSize} items given."));
         }

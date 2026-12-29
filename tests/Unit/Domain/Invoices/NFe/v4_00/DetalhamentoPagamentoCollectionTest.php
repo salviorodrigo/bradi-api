@@ -8,10 +8,10 @@ use BradiApi\Domain\Invoices\Templates\DFeElementCollection;
 use BradiApi\Domain\Xml\ValueObjects\Element;
 
 describe('DetalhamentoPagamentoCollection', function () {
-    test('Should succeed if DetalhamentoPagamento is declared', function () {
-        $nameSpace = 'BradiApi\Domain\Invoices\NFe\v4_00';
-        $sut = $nameSpace . '\\DetalhamentoPagamentoCollection';
-        expect(class_exists($sut))->toBeTrue();
+    test('Should be declared in the expected namespace', function () {
+        $namespace = 'BradiApi\Domain\Invoices\NFe\v4_00';
+        $className = $namespace . '\\DetalhamentoPagamentoCollection';
+        expect(class_exists($className))->toBeTrue();
     });
 
     test('Should succeed if DetalhamentoPagamentoCollection extends DFeElementCollection', function () {
@@ -29,7 +29,7 @@ describe('DetalhamentoPagamentoCollection', function () {
         });
 
         describe('FIELD_NAME', function () {
-            test('Should be a DetalhamentoPagamento::class', function () {
+            test('Should be "detPag"', function () {
                 $reflection = new ReflectionClass(DetalhamentoPagamentoCollection::class);
                 $reflectedProperty = $reflection->getConstant('FIELD_NAME');
                 expect($reflectedProperty)->toBe('detPag');
@@ -42,10 +42,14 @@ describe('DetalhamentoPagamentoCollection', function () {
             test('Should succeed if a valid collection of DetalhamentoPagamento elements is provided', function () {
                 $xmlString = '<root><detPag nItem="1"></detPag><detPag nItem="2"></detPag><detPag nItem="3"></detPag></root>';
                 $xmlElement = new Element;
-                $xmlElement->parse($xmlString);
+                $parseResult = $xmlElement->parse($xmlString);
+                if ($parseResult->isFailure()) {
+                    $this->fail(json_encode($parseResult->getError()));
+                }
+
                 $targetClass = new DetalhamentoPagamentoCollection($xmlElement->name);
-                $sut = new ReflectionMethod($targetClass, 'validateCollection');
-                $sutResponse = $sut->invoke($targetClass, $xmlElement->{'detPag'});
+                $validateCollectionMethod = new ReflectionMethod($targetClass, 'validateCollection');
+                $sutResponse = $validateCollectionMethod->invoke($targetClass, $xmlElement);
                 expect($sutResponse->isSuccess())->toBeTrue();
             });
 
@@ -56,11 +60,17 @@ describe('DetalhamentoPagamentoCollection', function () {
                 }
                 $xmlString .= '</root>';
                 $xmlElement = new Element;
-                $xmlElement->parse($xmlString);
+                $parseResult = $xmlElement->parse($xmlString);
+                if ($parseResult->isFailure()) {
+                    $this->fail(json_encode($parseResult->getError()));
+                }
+
                 $targetClass = new DetalhamentoPagamentoCollection($xmlElement->name);
-                $sut = new ReflectionMethod($targetClass, 'validateCollection');
-                $sutResponse = $sut->invoke($targetClass, $xmlElement->{'detPag'});
-                expect($sutResponse->isFailure())->toBeTrue();
+                $validateCollectionMethod = new ReflectionMethod($targetClass, 'validateCollection');
+                $sutResponse = $validateCollectionMethod->invoke($targetClass, $xmlElement);
+                expect($sutResponse->isFailure())->toBeTrue()
+                    ->and($sutResponse->getError()->details[0]->messages)
+                    ->toContain('Collection size exceeds maximum of 100. 101 items given.');
             });
         });
     });

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace BradiApi\Domain\Invoices\NFe\v4_00;
 
-use BradiApi\Domain\Invoices\Templates\DFeElement;
 use BradiApi\Domain\Invoices\Templates\DFeElementCollection;
 use BradiApi\Domain\Xml\Validators\MaxDFeCollectionSizeValidator;
 use RuntimeException;
@@ -16,23 +15,26 @@ class DetalhamentoItemCollection extends DFeElementCollection
     protected function collectionValidators(): array
     {
         return [
-            new MaxDFeCollectionSizeValidator(990),
+            new MaxDFeCollectionSizeValidator((static::BASE_CLASS)::FIELD_NAME, 990),
         ];
     }
 
-    protected function collectionSortingRule(): ?callable
+    protected function collectionItemValidators(): array
     {
-        return function (array $collection): array {
-            usort(
-                $collection,
-                fn (DetalhamentoItem $left, DetalhamentoItem $right): int => $this->resolveItemOrder($left) <=> $this->resolveItemOrder($right)
-            );
-
-            return $collection;
-        };
+        return [
+            // new SequentialItemNumberValidator(),
+        ];
     }
 
-    protected function afterElementRemoval(DFeElement $element): void
+    protected function sortCollectionRoutine(): void
+    {
+        usort(
+            $this->collection,
+            fn (DetalhamentoItem $left, DetalhamentoItem $right): int => $this->resolveItemOrder($left) <=> $this->resolveItemOrder($right)
+        );
+    }
+
+    protected function afterItemRemovalRoutine(): void
     {
         $this->renumberItems();
     }

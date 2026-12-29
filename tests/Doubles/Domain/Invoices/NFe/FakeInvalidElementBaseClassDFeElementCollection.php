@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace BradiApi\Tests\Doubles\Domain\Invoices\NFe;
 
-use BradiApi\Domain\Invoices\Templates\DFeElement;
 use BradiApi\Domain\Invoices\Templates\DFeElementCollection;
 use BradiApi\Domain\Xml\ValueObjects\Element;
 
@@ -18,5 +17,12 @@ final class FakeInvalidElementBaseClassDFeElementCollection extends DFeElementCo
         return [];
     }
 
-    protected function afterElementRemoval(DFeElement $element): void {}
+    protected function collectionItemValidators(): array
+    {
+        return [];
+    }
+
+    protected function sortCollectionRoutine(): void {}
+
+    protected function afterItemRemovalRoutine(): void {}
 }

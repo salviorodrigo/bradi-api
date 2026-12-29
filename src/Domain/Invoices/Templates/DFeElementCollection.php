@@ -7,25 +7,20 @@ namespace BradiApi\Domain\Invoices\Templates;
 use BradiApi\Domain\Common\Protocols\ApiError;
 use BradiApi\Domain\Common\Services\ValidationService;
 use BradiApi\Domain\Common\ValueObjects\Result;
+use BradiApi\Domain\Invoices\NFe\Validators\CollectionItemTypeValidator;
+use BradiApi\Domain\Invoices\NFe\Validators\UniquenessCollectionItemValidator;
 use BradiApi\Domain\Invoices\Validators\AtLeastOneTagValidator;
 use BradiApi\Domain\Xml\ValueObjects\Element;
 use Exception;
 use InvalidArgumentException;
-use RuntimeException;
 
 abstract class DFeElementCollection
 {
     protected const string BASE_CLASS = '';
 
-    public private(set) array $collection = [];
+    public protected(set) array $collection = [];
 
     private ?Element $source;
-    /** @var array<Element> */
-    private array $sourceCollection {
-        get {
-            return $this->filterElements($this->source);
-        }
-    }
 
     private ValidationService $validationService;
 
@@ -46,32 +41,47 @@ abstract class DFeElementCollection
         }
     }
 
-    /** @return Result<DFeElement|ApiError> */
+    /** @return Result<null|ApiError> */
     final public function parse(Element $parentElement): Result
     {
-        $validationResult = $this->validateRootTag($parentElement);
+        $validationResult = $this->validateParentElement($parentElement);
         if ($validationResult->isFailure()) {
             return $validationResult;
         }
 
-        $collection = $this->filterElements($parentElement);
-        $validationResult = $this->validateCollection($collection);
-        if ($validationResult->isFailure()) {
-            return $validationResult;
-        }
-
-        foreach ($collection as $element) {
+        $elementsCollection = [];
+        $errorBag = [];
+        foreach ($parentElement->list((static::BASE_CLASS)::FIELD_NAME) as $element) {
             $dfeElementParsingResult = (new (static::BASE_CLASS)($this->parentFieldURI))->parse($element);
             if ($dfeElementParsingResult->isFailure()) {
-                return $dfeElementParsingResult;
+                $errorBag[] = $dfeElementParsingResult->getError();
+
+                continue;
             }
 
-            $this->collection[] = $dfeElementParsingResult->getData();
+            $parsedElement = $dfeElementParsingResult->getData();
+            $validationResult = $this->validateCollectionItem($parsedElement);
+            if ($validationResult->isFailure()) {
+                $errorBag[] = $validationResult->getError();
+
+                continue;
+            }
+
+            $elementsCollection[] = $parsedElement;
         }
 
+        if (count($errorBag) > 0) {
+            $firstError = array_shift($errorBag);
+
+            return Result::makeFailure(
+                array_reduce($errorBag, fn ($carry, $item) => $carry->merge($item), $firstError)
+            );
+        }
+
+        $this->collection = $elementsCollection;
         $this->source = $parentElement;
 
-        return Result::makeSuccess($this);
+        return Result::makeSuccess();
     }
 
     final public function toString(): string
@@ -83,7 +93,7 @@ abstract class DFeElementCollection
         }
 
         return array_reduce(
-            $this->sourceCollection,
+            $this->source->list((static::BASE_CLASS)::FIELD_NAME),
             fn (string $xmlString, Element $source) => $xmlString . (string) $source,
             ''
         );
@@ -95,31 +105,28 @@ abstract class DFeElementCollection
             return;
         }
 
-        $this->sortCollection();
+        $this->sortCollectionRoutine();
 
         if (! isset($this->source)) {
             $this->source = new Element;
             $this->source->name = (static::BASE_CLASS)::FIELD_NAME;
         }
 
-        foreach ($this->sourceCollection as $sourceElement) {
+        foreach ($this->source->list((static::BASE_CLASS)::FIELD_NAME) as $sourceElement) {
             $this->source->remove($sourceElement);
         }
 
         foreach ($this->collection as $element) {
-            $sourceElement = $element->toXML();
-            if ($sourceElement === null) {
-                continue;
-            }
-
-            $this->source->add($sourceElement);
+            $this->source->add($element->toXML());
         }
     }
 
-    public function add(DFeElement $element): void
+    /** @return Result<null|ApiError> */
+    public function add(DFeElement $element): Result
     {
-        if ($this->exists($element)) {
-            throw new InvalidArgumentException('The same DFeElement instance is already present in this collection.');
+        $validationResponse = $this->validateCollectionItem($element);
+        if ($validationResponse->isFailure()) {
+            return $validationResponse;
         }
 
         $this->collection[] = $element;
@@ -135,6 +142,8 @@ abstract class DFeElementCollection
         }
 
         $this->sync();
+
+        return Result::makeSuccess();
     }
 
     final public function remove(DFeElement $element): void
@@ -151,7 +160,7 @@ abstract class DFeElementCollection
         unset($this->collection[$elementIndex]);
         $this->collection = array_values($this->collection);
 
-        $this->afterElementRemoval($element);
+        $this->afterItemRemovalRoutine();
 
         $this->sync();
     }
@@ -163,15 +172,31 @@ abstract class DFeElementCollection
 
     abstract protected function collectionValidators(): array;
 
-    protected function collectionSortingRule(): ?callable
+    abstract protected function collectionItemValidators(): array;
+
+    abstract protected function sortCollectionRoutine(): void;
+
+    abstract protected function afterItemRemovalRoutine(): void;
+
+    private function validateParentElement(Element $parentElement): Result
     {
-        return null;
+        $validationSteps = [
+            fn ($candidate) => $this->validateRootTag($candidate),
+            fn ($candidate) => $this->validateCollection($candidate),
+        ];
+
+        foreach ($validationSteps as $validationService) {
+            $validationResult = $validationService($parentElement);
+            if ($validationResult->isFailure()) {
+                return $validationResult;
+            }
+        }
+
+        return Result::makeSuccess();
     }
 
-    abstract protected function afterElementRemoval(DFeElement $element): void;
-
     /** @return Result<null|ApiError> */
-    final protected function validateRootTag(Element $parentElement): Result
+    private function validateRootTag(Element $parentElement): Result
     {
         $this->validationService->reset();
         $this->validationService->addValidator(new AtLeastOneTagValidator([(static::BASE_CLASS)::FIELD_NAME]));
@@ -179,44 +204,26 @@ abstract class DFeElementCollection
         return $this->validationService->verify($parentElement);
     }
 
-    final protected function validateCollection(array $elements): Result
+    private function validateCollection(Element $parentElement): Result
     {
         $this->validationService->reset();
         foreach ($this->collectionValidators() as $validator) {
             $this->validationService->addValidator($validator);
         }
 
-        return $this->validationService->verify($elements);
+        return $this->validationService->verify($parentElement);
     }
 
-    private function filterElements(Element $parentElement): array
+    private function validateCollectionItem(DFeElement $element): Result
     {
-        if (is_array($parentElement->{(static::BASE_CLASS)::FIELD_NAME})) {
-            return $parentElement->{(static::BASE_CLASS)::FIELD_NAME};
+        $this->validationService->reset();
+        $this->validationService->addValidator(new CollectionItemTypeValidator(static::BASE_CLASS));
+        $this->validationService->addValidator(new UniquenessCollectionItemValidator($this));
+        foreach ($this->collectionItemValidators() as $validator) {
+            $this->validationService->addValidator($validator);
         }
 
-        return [$parentElement->{(static::BASE_CLASS)::FIELD_NAME}];
-
-    }
-
-    private function sortCollection(): void
-    {
-        $sortRule = $this->collectionSortingRule();
-        if ($sortRule === null) {
-            return;
-        }
-
-        $sortedCollection = $sortRule($this->collection);
-        foreach ($sortedCollection as $item) {
-            if (! $item instanceof DFeElement) {
-                throw new RuntimeException(sprintf(
-                    'Collection sorting rule for "%s" must return only DFeElement instances.',
-                    static::class
-                ));
-            }
-        }
-
-        $this->collection = $sortedCollection;
+        return $this->validationService->verify($element);
     }
 
     private function findElementIndex(DFeElement $element): ?int

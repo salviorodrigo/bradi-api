@@ -12,7 +12,7 @@ use InvalidArgumentException;
 class Element
 {
     public string $name;
-    public ?string $value = null; // Verificar posteriormente
+    public ?string $value;
 
     public Collection $attributes;
     public Collection $children;
@@ -113,21 +113,26 @@ class Element
         $element->children->remove($this);
     }
 
-    public function __get(string $name): Attribute|Element|array|null
+    public function list(string $name): array
     {
         if ((isset($this->attributes) && $this->attributes->isSet($name)) && (isset($this->children) && $this->children->isSet($name))) {
             throw new InvalidArgumentException('Ambiguous reference: both attribute and child exist with the same name.');
         }
 
-        $thisResponse = [];
         if (isset($this->attributes) && $this->attributes->isSet($name)) {
-            $thisResponse = $this->attributes->get($name);
+            return $this->attributes->get($name);
         }
 
         if (isset($this->children) && $this->children->isSet($name)) {
-            $thisResponse = $this->children->get($name);
+            return $this->children->get($name);
         }
 
+        return [];
+    }
+
+    public function __get(string $name): Attribute|Element|array|null
+    {
+        $thisResponse = $this->list($name);
         if (count($thisResponse) > 1) {
             return $thisResponse;
         }
@@ -137,11 +142,12 @@ class Element
 
     public function __toString(): string
     {
-        $hasValue = $this->value !== null && $this->value !== '';
+        $hasValue = isset($this->value) && $this->value !== null && $this->value !== '';
         $hasChildren = isset($this->children) && ! $this->children->isEmpty();
+        $hasAttributes = isset($this->attributes) && ! $this->attributes->isEmpty();
 
         $xmlString = '<' . $this->name;
-        if (isset($this->attributes)) {
+        if ($hasAttributes) {
             $xmlString .= array_reduce(
                 $this->attributes->getAll(),
                 fn ($carryString, $attribute) => $carryString . ' ' . (string) $attribute,
@@ -155,7 +161,7 @@ class Element
 
         $xmlString .= '>';
         $xmlString .= $this->value ?? '';
-        if (isset($this->children)) {
+        if ($hasChildren) {
             $xmlString .= array_reduce(
                 $this->children->getAll(),
                 fn ($carryString, $child) => $carryString . (string) $child,
