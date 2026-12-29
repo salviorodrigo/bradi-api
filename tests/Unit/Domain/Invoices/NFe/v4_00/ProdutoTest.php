@@ -6,7 +6,6 @@ use BradiApi\Domain\Common\Protocols\ApiError;
 use BradiApi\Domain\Invoices\NFe\v4_00\Produto;
 use BradiApi\Domain\Invoices\Templates\DFeElement;
 use BradiApi\Domain\Invoices\Templates\DFeElementCollection;
-use BradiApi\Domain\Xml\ValueObjects\Element;
 
 describe('Produto', function () {
     test('Should succeed if Produto is declared', function () {
@@ -25,6 +24,49 @@ describe('Produto', function () {
             test('Should be set correctly', function () {
                 $sut = new Produto;
                 expect($sut::FIELD_NAME)->toBe('prod');
+            });
+        });
+
+        describe('CHILD_ELEMENTS_ON_SEQUENCE', function () {
+            test('Should be set correctly', function () {
+                $sut = new Produto;
+                expect($sut::CHILD_ELEMENTS_ON_SEQUENCE)->toBe([
+                    'cProd',
+                    'cEAN',
+                    'xProd',
+                    'NCM',
+                    'NVE',
+                    'CEST',
+                    'indEscala',
+                    'CNPJFab',
+                    'cBenef',
+                    'EXTIPI',
+                    'CFOP',
+                    'uCom',
+                    'qCom',
+                    'vUnCom',
+                    'vProd',
+                    'cEANTrib',
+                    'uTrib',
+                    'qTrib',
+                    'vUnTrib',
+                    'vFrete',
+                    'vSeg',
+                    'vDesc',
+                    'vOutro',
+                    'indTot',
+                    'DI',
+                    'detExport',
+                    'xPed',
+                    'nItemPed',
+                    'nFCI',
+                    'rastro',
+                    'veicProd',
+                    'med',
+                    'arma',
+                    'comb',
+                    'nRECOPI',
+                ]);
             });
         });
 
@@ -767,146 +809,132 @@ describe('Produto', function () {
     describe('methods', function () {
         describe('validateTagAttributes', function () {
             test('Should fail if an attribute is provided', function () {
-                $xmlString = '<prod attribute="value"><cProd></cProd><cEAN></cEAN><xProd></xProd><NCM></NCM><CFOP></CFOP><uCom></uCom><qCom></qCom><vUnCom></vUnCom><vProd></vProd></prod>';
-                $xmlElement = new Element;
-                $xmlElement->parse($xmlString);
-                $produto = new Produto;
-                $sut = new ReflectionMethod($produto, 'validateTagAttributes');
-                $sutResponse = $sut->invoke($produto, $xmlElement);
+                $sutResponse = $this->invokeValidation(
+                    Produto::class,
+                    'validateTagAttributes',
+                    '<prod attribute="value"><cProd></cProd><cEAN></cEAN><xProd></xProd><NCM></NCM><CFOP></CFOP><uCom></uCom><qCom></qCom><vUnCom></vUnCom><vProd></vProd></prod>'
+                );
                 expect($sutResponse->isFailure())->toBeTrue();
             });
         });
 
         describe('validateTagElements', function () {
             test('Should succeed if all required tags is provided', function () {
-                $xmlString = '<prod><cProd></cProd><cEAN></cEAN><xProd></xProd><NCM></NCM><CFOP></CFOP><uCom></uCom><qCom></qCom><vUnCom></vUnCom><vProd></vProd></prod>';
-                $xmlElement = new Element;
-                $xmlElement->parse($xmlString);
-                $produto = new Produto;
-                $sut = new ReflectionMethod($produto, 'validateTagElements');
-                $sutResponse = $sut->invoke($produto, $xmlElement);
+                $sutResponse = $this->invokeValidation(
+                    Produto::class,
+                    'validateTagElements',
+                    '<prod><cProd></cProd><cEAN></cEAN><xProd></xProd><NCM></NCM><CFOP></CFOP><uCom></uCom><qCom></qCom><vUnCom></vUnCom><vProd></vProd></prod>'
+                );
                 expect($sutResponse->isSuccess())->toBeTrue();
             });
 
             test('Should succeed if all tags is provided', function () {
-                $xmlString = '<prod><cProd/><cEAN/><xProd/><NCM/><NVE/><CEST/><indEscala/><CNPJFab/><cBenef/><EXTIPI/><CFOP/><uCom/><qCom/><vUnCom/><vProd/><cEANTrib/><uTrib/><qTrib/><vUnTrib/><vFrete/><vSeg/><vDesc/><vOutro/><indTot/><DI/><detExport/><xPed/><nItemPed/><nFCI/><rastro/><veicProd/><med/><arma/><comb/><nRECOPI/></prod>';
-                $xmlElement = new Element;
-                $xmlElement->parse($xmlString);
-                $produto = new Produto;
-                $sut = new ReflectionMethod($produto, 'validateTagElements');
-                $sutResponse = $sut->invoke($produto, $xmlElement);
+                $sutResponse = $this->invokeValidation(
+                    Produto::class,
+                    'validateTagElements',
+                    '<prod><cProd/><cEAN/><xProd/><NCM/><NVE/><CEST/><indEscala/><CNPJFab/><cBenef/><EXTIPI/><CFOP/><uCom/><qCom/><vUnCom/><vProd/><cEANTrib/><uTrib/><qTrib/><vUnTrib/><vFrete/><vSeg/><vDesc/><vOutro/><indTot/><DI/><detExport/><xPed/><nItemPed/><nFCI/><rastro/><veicProd/><med/><arma/><comb/><nRECOPI/></prod>'
+                );
                 expect($sutResponse->isSuccess())->toBeTrue();
             });
 
             test('Should fail if cProd tag isnt provided', function () {
-                $xmlString = '<prod><cEAN></cEAN><xProd></xProd><NCM></NCM><CFOP></CFOP><uCom></uCom><qCom></qCom><vUnCom></vUnCom><vProd></vProd></prod>';
-                $xmlElement = new Element;
-                $xmlElement->parse($xmlString);
-                $produto = new Produto;
-                $sut = new ReflectionMethod($produto, 'validateTagElements');
-                $sutResponse = $sut->invoke($produto, $xmlElement);
+                $sutResponse = $this->invokeValidation(
+                    Produto::class,
+                    'validateTagElements',
+                    '<prod><cEAN></cEAN><xProd></xProd><NCM></NCM><CFOP></CFOP><uCom></uCom><qCom></qCom><vUnCom></vUnCom><vProd></vProd></prod>'
+                );
                 expect($sutResponse->isFailure())->toBeTrue();
             });
 
             test('Should fail if cEAN tag isnt provided', function () {
-                $xmlString = '<prod><cProd></cProd><xProd></xProd><NCM></NCM><CFOP></CFOP><uCom></uCom><qCom></qCom><vUnCom></vUnCom><vProd></vProd></prod>';
-                $xmlElement = new Element;
-                $xmlElement->parse($xmlString);
-                $produto = new Produto;
-                $sut = new ReflectionMethod($produto, 'validateTagElements');
-                $sutResponse = $sut->invoke($produto, $xmlElement);
+                $sutResponse = $this->invokeValidation(
+                    Produto::class,
+                    'validateTagElements',
+                    '<prod><cProd></cProd><xProd></xProd><NCM></NCM><CFOP></CFOP><uCom></uCom><qCom></qCom><vUnCom></vUnCom><vProd></vProd></prod>'
+                );
                 expect($sutResponse->isFailure())->toBeTrue();
             });
 
             test('Should fail if xProd tag isnt provided', function () {
-                $xmlString = '<prod><cProd></cProd><cEAN></cEAN><NCM></NCM><CFOP></CFOP><uCom></uCom><qCom></qCom><vUnCom></vUnCom><vProd></vProd></prod>';
-                $xmlElement = new Element;
-                $xmlElement->parse($xmlString);
-                $produto = new Produto;
-                $sut = new ReflectionMethod($produto, 'validateTagElements');
-                $sutResponse = $sut->invoke($produto, $xmlElement);
+                $sutResponse = $this->invokeValidation(
+                    Produto::class,
+                    'validateTagElements',
+                    '<prod><cProd></cProd><cEAN></cEAN><NCM></NCM><CFOP></CFOP><uCom></uCom><qCom></qCom><vUnCom></vUnCom><vProd></vProd></prod>'
+                );
                 expect($sutResponse->isFailure())->toBeTrue();
             });
 
             test('Should fail if NCM tag isnt provided', function () {
-                $xmlString = '<prod><cProd></cProd><cEAN></cEAN><xProd></xProd><CFOP></CFOP><uCom></uCom><qCom></qCom><vUnCom></vUnCom><vProd></vProd></prod>';
-                $xmlElement = new Element;
-                $xmlElement->parse($xmlString);
-                $produto = new Produto;
-                $sut = new ReflectionMethod($produto, 'validateTagElements');
-                $sutResponse = $sut->invoke($produto, $xmlElement);
+                $sutResponse = $this->invokeValidation(
+                    Produto::class,
+                    'validateTagElements',
+                    '<prod><cProd></cProd><cEAN></cEAN><xProd></xProd><CFOP></CFOP><uCom></uCom><qCom></qCom><vUnCom></vUnCom><vProd></vProd></prod>'
+                );
                 expect($sutResponse->isFailure())->toBeTrue();
             });
 
             test('Should fail if CFOP tag isnt provided', function () {
-                $xmlString = '<prod><cProd></cProd><cEAN></cEAN><xProd></xProd><NCM></NCM><uCom></uCom><qCom></qCom><vUnCom></vUnCom><vProd></vProd></prod>';
-                $xmlElement = new Element;
-                $xmlElement->parse($xmlString);
-                $produto = new Produto;
-                $sut = new ReflectionMethod($produto, 'validateTagElements');
-                $sutResponse = $sut->invoke($produto, $xmlElement);
+                $sutResponse = $this->invokeValidation(
+                    Produto::class,
+                    'validateTagElements',
+                    '<prod><cProd></cProd><cEAN></cEAN><xProd></xProd><NCM></NCM><uCom></uCom><qCom></qCom><vUnCom></vUnCom><vProd></vProd></prod>'
+                );
                 expect($sutResponse->isFailure())->toBeTrue();
             });
 
             test('Should fail if uCom tag isnt provided', function () {
-                $xmlString = '<prod><cProd></cProd><cEAN></cEAN><xProd></xProd><NCM></NCM><CFOP></CFOP><qCom></qCom><vUnCom></vUnCom><vProd></vProd></prod>';
-                $xmlElement = new Element;
-                $xmlElement->parse($xmlString);
-                $produto = new Produto;
-                $sut = new ReflectionMethod($produto, 'validateTagElements');
-                $sutResponse = $sut->invoke($produto, $xmlElement);
+                $sutResponse = $this->invokeValidation(
+                    Produto::class,
+                    'validateTagElements',
+                    '<prod><cProd></cProd><cEAN></cEAN><xProd></xProd><NCM></NCM><CFOP></CFOP><qCom></qCom><vUnCom></vUnCom><vProd></vProd></prod>'
+                );
                 expect($sutResponse->isFailure())->toBeTrue();
             });
 
             test('Should fail if qCom tag isnt provided', function () {
-                $xmlString = '<prod><cProd></cProd><cEAN></cEAN><xProd></xProd><NCM></NCM><CFOP></CFOP><uCom></uCom><vUnCom></vUnCom><vProd></vProd></prod>';
-                $xmlElement = new Element;
-                $xmlElement->parse($xmlString);
-                $produto = new Produto;
-                $sut = new ReflectionMethod($produto, 'validateTagElements');
-                $sutResponse = $sut->invoke($produto, $xmlElement);
+                $sutResponse = $this->invokeValidation(
+                    Produto::class,
+                    'validateTagElements',
+                    '<prod><cProd></cProd><cEAN></cEAN><xProd></xProd><NCM></NCM><CFOP></CFOP><uCom></uCom><vUnCom></vUnCom><vProd></vProd></prod>'
+                );
                 expect($sutResponse->isFailure())->toBeTrue();
             });
 
             test('Should fail if vUnCom tag isnt provided', function () {
-                $xmlString = '<prod><cProd></cProd><cEAN></cEAN><xProd></xProd><NCM></NCM><CFOP></CFOP><uCom></uCom><qCom></qCom><vProd></vProd></prod>';
-                $xmlElement = new Element;
-                $xmlElement->parse($xmlString);
-                $produto = new Produto;
-                $sut = new ReflectionMethod($produto, 'validateTagElements');
-                $sutResponse = $sut->invoke($produto, $xmlElement);
+                $sutResponse = $this->invokeValidation(
+                    Produto::class,
+                    'validateTagElements',
+                    '<prod><cProd></cProd><cEAN></cEAN><xProd></xProd><NCM></NCM><CFOP></CFOP><uCom></uCom><qCom></qCom><vProd></vProd></prod>'
+                );
                 expect($sutResponse->isFailure())->toBeTrue();
             });
 
             test('Should fail if vProd tag isnt provided', function () {
-                $xmlString = '<prod><cProd></cProd><cEAN></cEAN><xProd></xProd><NCM></NCM><CFOP></CFOP><uCom></uCom><qCom></qCom><vUnCom></vUnCom></prod>';
-                $xmlElement = new Element;
-                $xmlElement->parse($xmlString);
-                $produto = new Produto;
-                $sut = new ReflectionMethod($produto, 'validateTagElements');
-                $sutResponse = $sut->invoke($produto, $xmlElement);
+                $sutResponse = $this->invokeValidation(
+                    Produto::class,
+                    'validateTagElements',
+                    '<prod><cProd></cProd><cEAN></cEAN><xProd></xProd><NCM></NCM><CFOP></CFOP><uCom></uCom><qCom></qCom><vUnCom></vUnCom></prod>'
+                );
                 expect($sutResponse->isFailure())->toBeTrue();
             });
 
             test('Should fail if an unallowed tag is provided', function () {
-                $xmlString = '<prod><unallowed></unallowed><cProd></cProd><cEAN></cEAN><xProd></xProd><NCM></NCM><CFOP></CFOP><uCom></uCom><qCom></qCom><vUnCom></vUnCom><vProd></vProd></prod>';
-                $xmlElement = new Element;
-                $xmlElement->parse($xmlString);
-                $produto = new Produto;
-                $sut = new ReflectionMethod($produto, 'validateTagElements');
-                $sutResponse = $sut->invoke($produto, $xmlElement);
+                $sutResponse = $this->invokeValidation(
+                    Produto::class,
+                    'validateTagElements',
+                    '<prod><unallowed></unallowed><cProd></cProd><cEAN></cEAN><xProd></xProd><NCM></NCM><CFOP></CFOP><uCom></uCom><qCom></qCom><vUnCom></vUnCom><vProd></vProd></prod>'
+                );
                 expect($sutResponse->isFailure())->toBeTrue();
             });
         });
 
         describe('validateTagValue', function () {
             test('Should fail if a value is provided', function () {
-                $xmlString = '<prod>value</prod>';
-                $xmlElement = new Element;
-                $xmlElement->parse($xmlString);
-                $produto = new Produto;
-                $sut = new ReflectionMethod($produto, 'validateTagValue');
-                $sutResponse = $sut->invoke($produto, $xmlElement);
+                $sutResponse = $this->invokeValidation(
+                    Produto::class,
+                    'validateTagValue',
+                    '<prod>value</prod>'
+                );
                 expect($sutResponse->isFailure())->toBeTrue();
                 expect($sutResponse->getError())->toBeInstanceOf(ApiError::class);
             });

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use BradiApi\Domain\Invoices\NFe\v4_00\InformacoesTransporte;
 use BradiApi\Domain\Invoices\Templates\DFeElement;
-use BradiApi\Domain\Xml\ValueObjects\Element;
 
 describe('InformacoesTransporte', function () {
     test('Should succeed if InformacoesTransporte is declared', function () {
@@ -24,6 +23,22 @@ describe('InformacoesTransporte', function () {
                 $reflection = new ReflectionClass(InformacoesTransporte::class);
                 $reflectedProperty = $reflection->getConstant('FIELD_NAME');
                 expect($reflectedProperty)->toBe('transp');
+            });
+        });
+
+        describe('CHILD_ELEMENTS_ON_SEQUENCE', function () {
+            test('Should be set correctly', function () {
+                $sut = new InformacoesTransporte;
+                expect($sut::CHILD_ELEMENTS_ON_SEQUENCE)->toBe([
+                    'modFrete',
+                    'transporta',
+                    'retTransp',
+                    'veicTransp',
+                    'reboque',
+                    'vagao',
+                    'balsa',
+                    'vol',
+                ]);
             });
         });
 
@@ -152,71 +167,107 @@ describe('InformacoesTransporte', function () {
                 expect($sut->allowsNull())->toBeTrue();
             });
         })->skip();
+
+        describe('$vagao', function () {
+            test('Should be declared', function () {
+                $sut = new InformacoesTransporte;
+                expect($sut)->toHaveProperty('vagao');
+            });
+
+            test('Should be a subclass of DFeElement::class', function () {
+                $reflection = new ReflectionClass(InformacoesTransporte::class);
+                $reflectedProperty = $reflection->getProperty('vagao');
+                $sut = $reflectedProperty->getType();
+                expect((is_subclass_of($sut->getName(), DFeElement::class)))->toBeTrue();
+            });
+
+            test('Should be optional', function () {
+                $reflection = new ReflectionClass(InformacoesTransporte::class);
+                $reflectedProperty = $reflection->getProperty('vagao');
+                $sut = $reflectedProperty->getType();
+                expect($sut->allowsNull())->toBeTrue();
+            });
+        })->skip();
+
+        describe('$balsa', function () {
+            test('Should be declared', function () {
+                $sut = new InformacoesTransporte;
+                expect($sut)->toHaveProperty('balsa');
+            });
+
+            test('Should be a subclass of DFeElement::class', function () {
+                $reflection = new ReflectionClass(InformacoesTransporte::class);
+                $reflectedProperty = $reflection->getProperty('balsa');
+                $sut = $reflectedProperty->getType();
+                expect((is_subclass_of($sut->getName(), DFeElement::class)))->toBeTrue();
+            });
+
+            test('Should be optional', function () {
+                $reflection = new ReflectionClass(InformacoesTransporte::class);
+                $reflectedProperty = $reflection->getProperty('balsa');
+                $sut = $reflectedProperty->getType();
+                expect($sut->allowsNull())->toBeTrue();
+            });
+        })->skip();
     });
 
     describe('methods', function () {
         describe('validateTagAttributes', function () {
             test('Should fail if an attribute is provided', function () {
-                $xmlString = '<transp attribute="value"></transp>';
-                $xmlElement = new Element;
-                $xmlElement->parse($xmlString);
-                $targetClass = new InformacoesTransporte;
-                $sut = new ReflectionMethod($targetClass, 'validateTagAttributes');
-                $sutResponse = $sut->invoke($targetClass, $xmlElement);
+                $sutResponse = $this->invokeValidation(
+                    InformacoesTransporte::class,
+                    'validateTagAttributes',
+                    '<transp attribute="value"></transp>'
+                );
                 expect($sutResponse->isFailure())->toBeTrue();
             });
         });
 
         describe('validateTagElements', function () {
             test('Should succeed if all required tags are provided', function () {
-                $xmlString = '<transp><modFrete/></transp>';
-                $xmlElement = new Element;
-                $xmlElement->parse($xmlString);
-                $targetClass = new InformacoesTransporte;
-                $sut = new ReflectionMethod($targetClass, 'validateTagElements');
-                $sutResponse = $sut->invoke($targetClass, $xmlElement);
+                $sutResponse = $this->invokeValidation(
+                    InformacoesTransporte::class,
+                    'validateTagElements',
+                    '<transp><modFrete/></transp>'
+                );
                 expect($sutResponse->isFailure())->toBeFalse();
             });
 
             test('Should succeed if all available tags are provided', function () {
-                $xmlString = '<transp><modFrete/><transporta/><retTransp/><veicTransp/><reboque/><vol/></transp>';
-                $xmlElement = new Element;
-                $xmlElement->parse($xmlString);
-                $targetClass = new InformacoesTransporte;
-                $sut = new ReflectionMethod($targetClass, 'validateTagElements');
-                $sutResponse = $sut->invoke($targetClass, $xmlElement);
+                $sutResponse = $this->invokeValidation(
+                    InformacoesTransporte::class,
+                    'validateTagElements',
+                    '<transp><modFrete/><transporta/><retTransp/><veicTransp/><reboque/><vagao/><balsa/><vol/></transp>'
+                );
                 expect($sutResponse->isFailure())->toBeFalse();
             });
 
             test('Should fail if modFrete tag is missing', function () {
-                $xmlString = '<transp><transporta/><retTransp/><veicTransp/><reboque/><vol/></transp>';
-                $xmlElement = new Element;
-                $xmlElement->parse($xmlString);
-                $targetClass = new InformacoesTransporte;
-                $sut = new ReflectionMethod($targetClass, 'validateTagElements');
-                $sutResponse = $sut->invoke($targetClass, $xmlElement);
+                $sutResponse = $this->invokeValidation(
+                    InformacoesTransporte::class,
+                    'validateTagElements',
+                    '<transp><transporta/><retTransp/><veicTransp/><reboque/><vagao/><balsa/><vol/></transp>'
+                );
                 expect($sutResponse->isFailure())->toBeTrue();
             });
 
             test('Should fail if unallowed tag is provided', function () {
-                $xmlString = '<transp><unallowed/><modFrete/><transporta/><retTransp/><veicTransp/><reboque/><vol/></transp>';
-                $xmlElement = new Element;
-                $xmlElement->parse($xmlString);
-                $targetClass = new InformacoesTransporte;
-                $sut = new ReflectionMethod($targetClass, 'validateTagElements');
-                $sutResponse = $sut->invoke($targetClass, $xmlElement);
+                $sutResponse = $this->invokeValidation(
+                    InformacoesTransporte::class,
+                    'validateTagElements',
+                    '<transp><unallowed/><modFrete/><transporta/><retTransp/><veicTransp/><reboque/><vagao/><balsa/><vol/></transp>'
+                );
                 expect($sutResponse->isFailure())->toBeTrue();
             });
         });
 
         describe('validateTagValue', function () {
             test('Should fail if a value is provided', function () {
-                $xmlString = '<transp>value</transp>';
-                $xmlElement = new Element;
-                $xmlElement->parse($xmlString);
-                $targetClass = new InformacoesTransporte;
-                $sut = new ReflectionMethod($targetClass, 'validateTagValue');
-                $sutResponse = $sut->invoke($targetClass, $xmlElement);
+                $sutResponse = $this->invokeValidation(
+                    InformacoesTransporte::class,
+                    'validateTagValue',
+                    '<transp>value</transp>'
+                );
                 expect($sutResponse->isFailure())->toBeTrue();
             });
         });

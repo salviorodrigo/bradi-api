@@ -38,6 +38,7 @@ final class IdentificacaoNotaFiscal extends DFeElement
     use ValidatesDFeGroupElement;
 
     public const string FIELD_NAME = 'ide';
+    public const array CHILD_ELEMENTS_ON_SEQUENCE = ['cUF', 'cNF', 'natOp', 'mod', 'serie', 'nNF', 'dhEmi', 'dhSaiEnt', 'tpNF', 'idDest', 'cMunFG', 'tpImp', 'tpEmis', 'cDV', 'tpAmb', 'finNFe', 'indFinal', 'indPres', 'indIntermed', 'procEmi', 'verProc', 'dhCont', 'xJust'];
 
     public CodigoUnidadeFederativa $cUF;
     public CodigoNotaFiscal $cNF;
@@ -46,19 +47,30 @@ final class IdentificacaoNotaFiscal extends DFeElement
     public Serie $serie;
     public NumeroNotaFiscal $nNF;
     public DataHoraEmissao $dhEmi;
+    // public ?DataHoraSaidaEntrada $dhSaiEnt;
     public TipoNotaFiscal $tpNF;
     public IdentificadorDestinoOperacao $idDest;
     public CodigoMunicipioFatoGerador $cMunFG;
+    // public ?TipoImpressao $tpImp;
     public TipoEmissao $tpEmis;
+    // public ?CodigoVerificadorNotaFiscal $cDV;
     public TipoAmbiente $tpAmb;
     public FinalidadeNotaFiscal $finNFe;
     public IdentificadorOperacaoConsumidorFinal $indFinal;
+    // public ?IndicadorPresenca $indPres;
+    // public ?IndicadorIntermediario $indIntermed;
+    // public ProcessoEmissaoNotaFiscal $procEmi;
+    // public VersaoProcessoNotaFiscal $verProc;
+    // public ?DataHoraContingencia $dhCont;
+    // public ?JustificativaContingencia $xJust;
 
     protected function tagElementsValidators(): array
     {
         return [
             new RequiredTagsValidator(['cUF', 'cNF', 'natOp', 'mod', 'serie', 'nNF', 'dhEmi', 'tpNF', 'idDest', 'cMunFG', 'tpImp', 'tpEmis', 'cDV', 'tpAmb', 'finNFe', 'indFinal', 'indPres', 'procEmi', 'verProc']),
             new AllowedTagsValidator(['cUF', 'cNF', 'natOp', 'mod', 'serie', 'nNF', 'dhEmi', 'dhSaiEnt', 'tpNF', 'idDest', 'cMunFG', 'tpImp', 'tpEmis', 'cDV', 'tpAmb', 'finNFe', 'indFinal', 'indPres', 'indIntermed', 'procEmi', 'verProc', 'dhCont', 'xJust']),
+            // new RequiredTagsIfAtLeastOneIsPresentValidator(['dhCont'], ['xJust']),
+            // new RequiredTagsIfAtLeastOneIsPresentValidator(['xJust'], ['dhCont']),
         ];
     }
 }

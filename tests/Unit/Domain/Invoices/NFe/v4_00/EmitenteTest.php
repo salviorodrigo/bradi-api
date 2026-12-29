@@ -7,9 +7,9 @@ use BradiApi\Domain\Invoices\Templates\DFeElement;
 use BradiApi\Domain\Xml\ValueObjects\Element;
 
 describe('Emitente', function () {
-    test('Should succeed if Emitente is declared', function () {
-        $nameSpace = 'BradiApi\Domain\Invoices\NFe\v4_00';
-        $sut = $nameSpace . '\\Emitente';
+    test('Should succeed if class is declared', function () {
+        $namespace = 'BradiApi\Domain\Invoices\NFe\v4_00';
+        $sut = $namespace . '\\Emitente';
         expect(class_exists($sut))->toBeTrue();
     });
 
@@ -241,7 +241,7 @@ describe('Emitente', function () {
     describe('methods', function () {
         describe('validateTagAttributes', function () {
             test('Should fail if an attribute is provided', function () {
-                $xmlString = '<emit attribute="value"><CNPJ></CNPJ><xNome></xNome><enderEmit></enderEmit><IE></IE><CRT></CRT></emit>';
+                $xmlString = '<emit attribute="value"></emit>';
                 $xmlElement = new Element;
                 $xmlElement->parse($xmlString);
                 $targetClass = new Emitente;
@@ -252,7 +252,7 @@ describe('Emitente', function () {
         });
 
         describe('validateTagElements', function () {
-            test('Should succeed if all required tags id provided', function () {
+            test('Should succeed if all required tags are provided', function () {
                 $xmlString = '<emit><CNPJ></CNPJ><xNome></xNome><enderEmit></enderEmit><IE></IE><CRT></CRT></emit>';
                 $xmlElement = new Element;
                 $xmlElement->parse($xmlString);
@@ -262,7 +262,7 @@ describe('Emitente', function () {
                 expect($sutResponse->isSuccess())->toBeTrue();
             });
 
-            test('Should succeed if all tags is provided', function () {
+            test('Should succeed if all tags are provided', function () {
                 $xmlString = '<emit><CNPJ></CNPJ><CPF></CPF><xNome></xNome><xFant></xFant><enderEmit></enderEmit><IE></IE><IEST></IEST><CRT></CRT><IM></IM><CNAE></CNAE></emit>';
                 $xmlElement = new Element;
                 $xmlElement->parse($xmlString);
@@ -272,7 +272,7 @@ describe('Emitente', function () {
                 expect($sutResponse->isSuccess())->toBeTrue();
             });
 
-            test('Should fail if CNPJ tag isnt provided', function () {
+            test('Should fail if CNPJ tag isn\'t provided', function () {
                 $xmlString = '<emit><xNome></xNome><enderEmit></enderEmit><IE></IE><CRT></CRT></emit>';
                 $xmlElement = new Element;
                 $xmlElement->parse($xmlString);
@@ -282,7 +282,7 @@ describe('Emitente', function () {
                 expect($sutResponse->isFailure())->toBeTrue();
             });
 
-            test('Should fail if xNome tag isnt provided', function () {
+            test('Should fail if xNome tag isn\'t provided', function () {
                 $xmlString = '<emit><CNPJ></CNPJ><enderEmit></enderEmit><IE></IE><CRT></CRT></emit>';
                 $xmlElement = new Element;
                 $xmlElement->parse($xmlString);
@@ -292,7 +292,7 @@ describe('Emitente', function () {
                 expect($sutResponse->isFailure())->toBeTrue();
             });
 
-            test('Should fail if enderEmit tag isnt provided', function () {
+            test('Should fail if enderEmit tag isn\'t provided', function () {
                 $xmlString = '<emit><CNPJ></CNPJ><xNome></xNome><IE></IE><CRT></CRT></emit>';
                 $xmlElement = new Element;
                 $xmlElement->parse($xmlString);
@@ -302,7 +302,7 @@ describe('Emitente', function () {
                 expect($sutResponse->isFailure())->toBeTrue();
             });
 
-            test('Should fail if IE tag isnt provided', function () {
+            test('Should fail if IE tag isn\'t provided', function () {
                 $xmlString = '<emit><CNPJ></CNPJ><xNome></xNome><enderEmit></enderEmit><CRT></CRT></emit>';
                 $xmlElement = new Element;
                 $xmlElement->parse($xmlString);
@@ -312,7 +312,7 @@ describe('Emitente', function () {
                 expect($sutResponse->isFailure())->toBeTrue();
             });
 
-            test('Should fail if CRT tag isnt provided', function () {
+            test('Should fail if CRT tag isn\'t provided', function () {
                 $xmlString = '<emit><CNPJ></CNPJ><xNome></xNome><enderEmit></enderEmit><IE></IE></emit>';
                 $xmlElement = new Element;
                 $xmlElement->parse($xmlString);

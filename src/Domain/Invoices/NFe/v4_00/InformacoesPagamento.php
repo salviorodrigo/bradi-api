@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 /**
  * MOC      7.0
- * ID       YA1
+ * ID       YA01
  * Campo    pag
  * Desc     Grupo de informações de pagamento
  * Tam      1-1
@@ -24,6 +24,7 @@ final class InformacoesPagamento extends DFeElement
     use ValidatesDFeGroupElement;
 
     public const string FIELD_NAME = 'pag';
+    public const array CHILD_ELEMENTS_ON_SEQUENCE = ['detPag', 'vTroco'];
 
     public DetalhamentoPagamentoCollection $detPag;
     public ?ValorTroco $vTroco;

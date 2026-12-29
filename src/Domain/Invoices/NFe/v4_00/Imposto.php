@@ -24,6 +24,7 @@ final class Imposto extends DFeElement
     use ValidatesDFeGroupElement;
 
     public const string FIELD_NAME = 'imposto';
+    public const array CHILD_ELEMENTS_ON_SEQUENCE = ['vTotTrib', 'ICMS', 'ICMSUFDest', 'IPI', 'II', 'PIS', 'PISST', 'COFINS', 'COFINSST', 'ISSQN'];
 
     public IcmsProduto $ICMS;
 

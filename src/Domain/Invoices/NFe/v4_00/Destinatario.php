@@ -31,13 +31,18 @@ final class Destinatario extends DFeElement
     use ValidatesDFeGroupElement;
 
     public const string FIELD_NAME = 'dest';
+    public const array CHILD_ELEMENTS_ON_SEQUENCE = ['CNPJ', 'CPF', 'idEstrangeiro', 'xNome', 'enderDest', 'indIEDest', 'IE', 'ISUF', 'IM', 'email'];
 
     public ?CodigoPessoaJuridica $CNPJ;
     public ?CodigoPessoaFisica $CPF;
+    // public ?CodigoEstrangeiro $idEstrangeiro;
     public ?Nome $xNome;
     public ?EnderecoDestinatario $enderDest;
     public IndicadorTipoDestinatario $indIEDest;
     public ?InscricaoEstadual $IE;
+    // public ?InscricaoSuframa $ISUF;
+    // public ?InscricaoMunicipal $IM;
+    // public ?Email $email;
 
     protected function tagElementsValidators(): array
     {

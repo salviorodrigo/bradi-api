@@ -35,6 +35,7 @@ final class EnderecoEmitente extends DFeElement
     use ValidatesDFeGroupElement;
 
     public const string FIELD_NAME = 'enderEmit';
+    public const array CHILD_ELEMENTS_ON_SEQUENCE = ['xLgr', 'nro', 'xCpl', 'xBairro', 'cMun', 'xMun', 'UF', 'CEP', 'cPais', 'xPais', 'fone'];
 
     public Logradouro $xLgr;
     public NumeroEndereco $nro;

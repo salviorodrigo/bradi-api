@@ -28,6 +28,8 @@ final class DetalhamentoItem extends DFeElement
     use ValidatesDFeGroupElement;
 
     public const string FIELD_NAME = 'det';
+    public const array CHILD_ELEMENTS_ON_SEQUENCE = ['prod', 'imposto', 'impostoDevol'];
+    public const array CHILD_ATTRIBUTES_ON_SEQUENCE = ['nItem'];
 
     public NumeroItem $nItem;
     public Produto $prod;
@@ -37,7 +39,7 @@ final class DetalhamentoItem extends DFeElement
     {
         return [
             new RequiredTagsValidator(['prod', 'imposto']),
-            new AllowedTagsValidator(['prod', 'imposto', 'impostoDevol']),
+            new AllowedTagsValidator(['prod', 'imposto', 'impostoDevol', 'infAdProd']),
         ];
     }
 
@@ -46,7 +48,7 @@ final class DetalhamentoItem extends DFeElement
     {
         return [
             new RequiredAttributeValidator(['nItem']),
-            new AllowedAttributesValidator(['nItem', 'infAdProd']),
+            new AllowedAttributesValidator(['nItem']),
         ];
     }
 }

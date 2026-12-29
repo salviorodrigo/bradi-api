@@ -21,11 +21,7 @@ class DetalhamentoPagamentoCollection extends DFeElementCollection
 
     protected function collectionItemValidators(): array
     {
-        return [
-            // new CollectionItemTypeValidator(),
-            // new UniquenessCollectionItemValidator(),
-            // new SequentialItemNumberValidator(),
-        ];
+        return [];
     }
 
     protected function sortCollectionRoutine(): void {}

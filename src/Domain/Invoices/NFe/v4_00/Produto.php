@@ -37,20 +37,43 @@ final class Produto extends DFeElement
     use ValidatesDFeGroupElement;
 
     public const string FIELD_NAME = 'prod';
+    public const array CHILD_ELEMENTS_ON_SEQUENCE = ['cProd', 'cEAN', 'xProd', 'NCM', 'NVE', 'CEST', 'indEscala', 'CNPJFab', 'cBenef', 'EXTIPI', 'CFOP', 'uCom', 'qCom', 'vUnCom', 'vProd', 'cEANTrib', 'uTrib', 'qTrib', 'vUnTrib', 'vFrete', 'vSeg', 'vDesc', 'vOutro', 'indTot', 'DI', 'detExport', 'xPed', 'nItemPed', 'nFCI', 'rastro', 'veicProd', 'med', 'arma', 'comb', 'nRECOPI'];
 
     public CodigoProduto $cProd;
     public CodigoBarras $cEAN;
     public DescricaoProduto $xProd;
     public CodigoMercosul $NCM;
+    // public ?CodigoAduaneiro $NVE;
+    // public ?CodigoSubstituicaoTributariaProduto $CEST;
+    // public ?IndicadorEscala $indEscala;
+    // public ?CNPJFabricante $CNPJFab;
+    // public ?CodigoBeneficioFiscal $cBenef;
+    // public ?CodigoExTipi $EXTIPI;
     public CodigoFiscal $CFOP;
     public UnidadeComercial $uCom;
     public QuantidadeComercial $qCom;
     public ValorUnitarioComercial $vUnCom;
     public ValorProduto $vProd;
+    // public ?CodigoBarrasTributavel $cEANTrib;
+    // public ?UnidadeTributavel $uTrib;
+    // public ?QuantidadeTributavel $qTrib;
+    // public ?ValorUnitarioTributavel $vUnTrib;
     public ?ValorFrete $vFrete;
     public ?ValorSeguro $vSeg;
     public ?ValorDesconto $vDesc;
     public ?ValorDespesasAcessorias $vOutro;
+    // public ?IndicadorTotalizacao $indTot;
+    // public ?DeclaracaoImportacao $DI;
+    // public ?DetalheExportacao $detExport;
+    // public ?NumeroPedidoEmissor $xPed;
+    // public ?NumeroItemPedidoEmissor $nItemPed;
+    // public ?NumeroFci $nFCI;
+    // public ?Rastro $rastro;
+    // public ?VeiculoNovo $veicProd;
+    // public ?Medicamento $med;
+    // public ?Arma $arma;
+    // public ?Combustivel $comb;
+    // public ?NumeroRecopi $nRECOPI;
 
     protected function tagElementsValidators(): array
     {

@@ -24,8 +24,11 @@ final class TotalNotaFiscal extends DFeElement
     use ValidatesDFeGroupElement;
 
     public const string FIELD_NAME = 'total';
+    public const array CHILD_ELEMENTS_ON_SEQUENCE = ['ICMSTot', 'ISSQNtot', 'retTrib'];
 
     public IcmsNotaFiscal $ICMSTot;
+    // public ?IssqnNotaFiscal $ISSQNtot;
+    // public ?RetTribNotaFiscal $retTrib;
 
     protected function tagElementsValidators(): array
     {

@@ -24,10 +24,12 @@ final class DetalhamentoPagamento extends DFeElement
     use ValidatesDFeGroupElement;
 
     public const string FIELD_NAME = 'detPag';
+    public const array CHILD_ELEMENTS_ON_SEQUENCE = ['indPag', 'tPag', 'vPag', 'card'];
 
     public ?FormaPagamento $indPag;
     public MeioDePagamento $tPag;
     public ValorPagamento $vPag;
+    // public ?Cartoes $card;
 
     protected function tagElementsValidators(): array
     {

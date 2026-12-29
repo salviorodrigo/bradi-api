@@ -28,18 +28,24 @@ final class Emitente extends DFeElement
     use ValidatesDFeGroupElement;
 
     public const string FIELD_NAME = 'emit';
+    public const array CHILD_ELEMENTS_ON_SEQUENCE = ['CNPJ', 'CPF', 'xNome', 'xFant', 'enderEmit', 'IE', 'IEST', 'IM', 'CNAE', 'CRT'];
 
     public CodigoPessoaJuridica $CNPJ;
     public ?CodigoPessoaFisica $CPF;
     public Nome $xNome;
     public ?NomeFantasia $xFant;
-    public InscricaoEstadual $IE;
     public EnderecoEmitente $enderEmit;
+    public InscricaoEstadual $IE;
+    // public ?InscricaoEstadualSubstituto $IEST;
+    // public ?InscricaoMunicipal $IM;
+    // public ?ClassificacaoNacionalAtividadeEconomica $CNAE;
+    // public CodigoRegimeTributario $CRT;
 
     protected function tagElementsValidators(): array
     {
         return [
             new RequiredTagsValidator(['CNPJ', 'xNome', 'enderEmit', 'IE', 'CRT']),
+            // new RequiredTagsIfAtLeastOneIsPresentValidator(['IM'], ['CNAE']),
         ];
     }
 }

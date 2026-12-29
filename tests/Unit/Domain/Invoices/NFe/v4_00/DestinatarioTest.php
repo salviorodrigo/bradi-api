@@ -7,9 +7,9 @@ use BradiApi\Domain\Invoices\Templates\DFeElement;
 use BradiApi\Domain\Xml\ValueObjects\Element;
 
 describe('Destinatario', function () {
-    test('Should succeed if is declared', function () {
-        $nameSpace = 'BradiApi\Domain\Invoices\NFe\v4_00';
-        $sut = $nameSpace . '\\Destinatario';
+    test('Should succeed if class is declared', function () {
+        $namespace = 'BradiApi\Domain\Invoices\NFe\v4_00';
+        $sut = $namespace . '\\Destinatario';
         expect(class_exists($sut))->toBeTrue();
     });
 
@@ -241,7 +241,7 @@ describe('Destinatario', function () {
     describe('methods', function () {
         describe('validateTagAttributes', function () {
             test('Should fail if an attribute is provided', function () {
-                $xmlString = '<dest attribute="value"><CNPJ></CNPJ><xNome></xNome><enderEmit></enderEmit><IE></IE><CRT></CRT></dest>';
+                $xmlString = '<dest attribute="value"></dest>';
                 $xmlElement = new Element;
                 $xmlElement->parse($xmlString);
                 $targetClass = new Destinatario;
@@ -252,7 +252,7 @@ describe('Destinatario', function () {
         });
 
         describe('validateTagElements', function () {
-            test('Should succeed if all required tags id provided', function () {
+            test('Should succeed if all required tags are provided', function () {
                 $xmlString = '<dest><CNPJ></CNPJ><indIEDest></indIEDest></dest>';
                 $xmlElement = new Element;
                 $xmlElement->parse($xmlString);
@@ -262,7 +262,7 @@ describe('Destinatario', function () {
                 expect($sutResponse->isSuccess())->toBeTrue();
             });
 
-            test('Should succeed if all tags is provided', function () {
+            test('Should succeed if all tags are provided', function () {
                 $xmlString = '<dest><CNPJ></CNPJ><xNome></xNome><indIEDest></indIEDest><IE></IE><ISUF></ISUF><IM></IM><email></email><enderDest></enderDest></dest>';
                 $xmlElement = new Element;
                 $xmlElement->parse($xmlString);
@@ -272,7 +272,7 @@ describe('Destinatario', function () {
                 expect($sutResponse->isSuccess())->toBeTrue();
             });
 
-            test('Should fail if CNPJ, CPF or idEstrangeiro tag isnt provided', function () {
+            test('Should fail if CNPJ, CPF or idEstrangeiro tag isn\'t provided', function () {
                 $xmlString = '<dest><indIEDest></indIEDest></dest>';
                 $xmlElement = new Element;
                 $xmlElement->parse($xmlString);
@@ -282,7 +282,7 @@ describe('Destinatario', function () {
                 expect($sutResponse->isFailure())->toBeTrue();
             });
 
-            test('Should fail if indIEDest tag isnt provided', function () {
+            test('Should fail if indIEDest tag isn\'t provided', function () {
                 $xmlString = '<dest><CNPJ></CNPJ></dest>';
                 $xmlElement = new Element;
                 $xmlElement->parse($xmlString);

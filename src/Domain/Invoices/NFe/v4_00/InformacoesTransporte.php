@@ -24,6 +24,7 @@ final class InformacoesTransporte extends DFeElement
     use ValidatesDFeGroupElement;
 
     public const string FIELD_NAME = 'transp';
+    public const array CHILD_ELEMENTS_ON_SEQUENCE = ['modFrete', 'transporta', 'retTransp', 'veicTransp', 'reboque', 'vagao', 'balsa', 'vol'];
 
     public ModalidadeFrete $modFrete;
 
@@ -31,7 +32,7 @@ final class InformacoesTransporte extends DFeElement
     {
         return [
             new RequiredTagsValidator(['modFrete']),
-            new AllowedTagsValidator(['modFrete', 'transporta', 'retTransp', 'veicTransp', 'reboque', 'vol', 'lacres']),
+            new AllowedTagsValidator(['modFrete', 'transporta', 'retTransp', 'veicTransp', 'reboque', 'vagao', 'balsa', 'vol']),
         ];
     }
 }

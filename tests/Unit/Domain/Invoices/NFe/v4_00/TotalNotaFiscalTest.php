@@ -5,7 +5,6 @@ declare(strict_types=1);
 use BradiApi\Domain\Common\Protocols\ApiError;
 use BradiApi\Domain\Invoices\NFe\v4_00\TotalNotaFiscal;
 use BradiApi\Domain\Invoices\Templates\DFeElement;
-use BradiApi\Domain\Xml\ValueObjects\Element;
 
 describe('TotalNotaFiscal', function () {
     test('Should succeed if TotalNotaFiscal is declared', function () {
@@ -24,6 +23,13 @@ describe('TotalNotaFiscal', function () {
             test('Should be set correctly', function () {
                 $sut = new TotalNotaFiscal;
                 expect($sut::FIELD_NAME)->toBe('total');
+            });
+        });
+
+        describe('CHILD_ELEMENTS_ON_SEQUENCE', function () {
+            test('Should be set correctly', function () {
+                $sut = new TotalNotaFiscal;
+                expect($sut::CHILD_ELEMENTS_ON_SEQUENCE)->toBe(['ICMSTot', 'ISSQNtot', 'retTrib']);
             });
         });
 
@@ -94,66 +100,60 @@ describe('TotalNotaFiscal', function () {
     describe('methods', function () {
         describe('validateTagAttributes', function () {
             test('Should fail if an attribute is provided', function () {
-                $xmlString = '<total attribute="value"/>';
-                $xmlElement = new Element;
-                $xmlElement->parse($xmlString);
-                $targetClass = new TotalNotaFiscal;
-                $sut = new ReflectionMethod($targetClass, 'validateTagAttributes');
-                $sutResponse = $sut->invoke($targetClass, $xmlElement);
+                $sutResponse = $this->invokeValidation(
+                    TotalNotaFiscal::class,
+                    'validateTagAttributes',
+                    '<total attribute="value"/>'
+                );
                 expect($sutResponse->isFailure())->toBeTrue();
             });
         });
 
         describe('validateTagElements', function () {
             test('Should succeed if all required tags are provided', function () {
-                $xmlString = '<total><ICMSTot/></total>';
-                $xmlElement = new Element;
-                $xmlElement->parse($xmlString);
-                $targetClass = new TotalNotaFiscal;
-                $sut = new ReflectionMethod($targetClass, 'validateTagElements');
-                $sutResponse = $sut->invoke($targetClass, $xmlElement);
+                $sutResponse = $this->invokeValidation(
+                    TotalNotaFiscal::class,
+                    'validateTagElements',
+                    '<total><ICMSTot/></total>'
+                );
                 expect($sutResponse->isSuccess())->toBeTrue();
             });
 
             test('Should succeed if all tags is provided', function () {
-                $xmlString = '<total><ICMSTot/><ISSQNtot/><retTrib/></total>';
-                $xmlElement = new Element;
-                $xmlElement->parse($xmlString);
-                $targetClass = new TotalNotaFiscal;
-                $sut = new ReflectionMethod($targetClass, 'validateTagElements');
-                $sutResponse = $sut->invoke($targetClass, $xmlElement);
+                $sutResponse = $this->invokeValidation(
+                    TotalNotaFiscal::class,
+                    'validateTagElements',
+                    '<total><ICMSTot/><ISSQNtot/><retTrib/></total>'
+                );
                 expect($sutResponse->isSuccess())->toBeTrue();
             });
 
             test('Should fail if an ICMSTot tag isn\'t provided', function () {
-                $xmlString = '<total><ISSQNtot/><retTrib/></total>';
-                $xmlElement = new Element;
-                $xmlElement->parse($xmlString);
-                $targetClass = new TotalNotaFiscal;
-                $sut = new ReflectionMethod($targetClass, 'validateTagElements');
-                $sutResponse = $sut->invoke($targetClass, $xmlElement);
+                $sutResponse = $this->invokeValidation(
+                    TotalNotaFiscal::class,
+                    'validateTagElements',
+                    '<total><ISSQNtot/><retTrib/></total>'
+                );
                 expect($sutResponse->isFailure())->toBeTrue();
             });
 
             test('Should fail if an unallowed tag is provided', function () {
-                $xmlString = '<total><unallowedTag/><ICMSTot/><ISSQNtot/><retTrib/></total>';
-                $xmlElement = new Element;
-                $xmlElement->parse($xmlString);
-                $targetClass = new TotalNotaFiscal;
-                $sut = new ReflectionMethod($targetClass, 'validateTagElements');
-                $sutResponse = $sut->invoke($targetClass, $xmlElement);
+                $sutResponse = $this->invokeValidation(
+                    TotalNotaFiscal::class,
+                    'validateTagElements',
+                    '<total><unallowedTag/><ICMSTot/><ISSQNtot/><retTrib/></total>'
+                );
                 expect($sutResponse->isFailure())->toBeTrue();
             });
         });
 
         describe('validateTagValue', function () {
             test('Should fail if a value is provided', function () {
-                $xmlString = '<total>value</total>';
-                $xmlElement = new Element;
-                $xmlElement->parse($xmlString);
-                $targetClass = new TotalNotaFiscal;
-                $sut = new ReflectionMethod($targetClass, 'validateTagValue');
-                $sutResponse = $sut->invoke($targetClass, $xmlElement);
+                $sutResponse = $this->invokeValidation(
+                    TotalNotaFiscal::class,
+                    'validateTagValue',
+                    '<total>value</total>'
+                );
                 expect($sutResponse->isFailure())->toBeTrue();
                 expect($sutResponse->getError())->toBeInstanceOf(ApiError::class);
             });

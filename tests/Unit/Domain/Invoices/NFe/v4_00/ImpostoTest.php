@@ -5,12 +5,11 @@ declare(strict_types=1);
 use BradiApi\Domain\Common\Protocols\ApiError;
 use BradiApi\Domain\Invoices\NFe\v4_00\Imposto;
 use BradiApi\Domain\Invoices\Templates\DFeElement;
-use BradiApi\Domain\Xml\ValueObjects\Element;
 
 describe('Imposto', function () {
-    test('Should succeed if Imposto is declared', function () {
-        $nameSpace = 'BradiApi\Domain\Invoices\NFe\v4_00';
-        $sut = $nameSpace . '\\Imposto';
+    test('Should succeed if class is declared', function () {
+        $namespace = 'BradiApi\Domain\Invoices\NFe\v4_00';
+        $sut = $namespace . '\\Imposto';
         expect(class_exists($sut))->toBeTrue();
     });
 
@@ -24,6 +23,45 @@ describe('Imposto', function () {
             test('Should be set correctly', function () {
                 $sut = new Imposto;
                 expect($sut::FIELD_NAME)->toBe('imposto');
+            });
+        });
+
+        describe('CHILD_ELEMENTS_ON_SEQUENCE', function () {
+            test('Should be set correctly', function () {
+                $sut = new Imposto;
+                expect($sut::CHILD_ELEMENTS_ON_SEQUENCE)->toBe([
+                    'vTotTrib',
+                    'ICMS',
+                    'ICMSUFDest',
+                    'IPI',
+                    'II',
+                    'PIS',
+                    'PISST',
+                    'COFINS',
+                    'COFINSST',
+                    'ISSQN',
+                ]);
+            });
+        });
+
+        describe('$ICMS', function () {
+            test('Should be declared', function () {
+                $sut = new Imposto;
+                expect($sut)->toHaveProperty('ICMS');
+            });
+
+            test('Should be a subclass of DFeElement::class', function () {
+                $reflection = new ReflectionClass(Imposto::class);
+                $reflectedProperty = $reflection->getProperty('ICMS');
+                $sut = $reflectedProperty->getType();
+                expect((is_subclass_of($sut->getName(), DFeElement::class)))->toBeTrue();
+            });
+
+            test('Should be required', function () {
+                $reflection = new ReflectionClass(Imposto::class);
+                $reflectedProperty = $reflection->getProperty('ICMS');
+                $sut = $reflectedProperty->getType();
+                expect($sut->allowsNull())->toBeFalse();
             });
         });
 
@@ -47,27 +85,6 @@ describe('Imposto', function () {
                 expect($sut->allowsNull())->toBeTrue();
             });
         })->skip();
-
-        describe('$ICMS', function () {
-            test('Should be declared', function () {
-                $sut = new Imposto;
-                expect($sut)->toHaveProperty('ICMS');
-            });
-
-            test('Should be a subclass of DFeElement::class', function () {
-                $reflection = new ReflectionClass(Imposto::class);
-                $reflectedProperty = $reflection->getProperty('ICMS');
-                $sut = $reflectedProperty->getType();
-                expect((is_subclass_of($sut->getName(), DFeElement::class)))->toBeTrue();
-            });
-
-            test('Should be required', function () {
-                $reflection = new ReflectionClass(Imposto::class);
-                $reflectedProperty = $reflection->getProperty('ICMS');
-                $sut = $reflectedProperty->getType();
-                expect($sut->allowsNull())->toBeFalse();
-            });
-        });
 
         describe('$ICMSUFDest', function () {
             test('Should be declared', function () {
@@ -241,66 +258,66 @@ describe('Imposto', function () {
     describe('methods', function () {
         describe('validateTagAttributes', function () {
             test('Should fail if an attribute is provided', function () {
-                $xmlString = '<imposto attribute="value"><ICMS></ICMS></imposto>';
-                $xmlElement = new Element;
-                $xmlElement->parse($xmlString);
-                $imposto = new Imposto;
-                $sut = new ReflectionMethod($imposto, 'validateTagAttributes');
-                $sutResponse = $sut->invoke($imposto, $xmlElement);
+                $sutResponse = $this->invokeValidation(
+                    Imposto::class,
+                    'validateTagAttributes',
+                    '<imposto attribute="value"><ICMS></ICMS></imposto>'
+                );
+
                 expect($sutResponse->isFailure())->toBeTrue();
             });
         });
 
         describe('validateTagElements', function () {
             test('Should succeed if all required tags is provided', function () {
-                $xmlString = '<imposto><ICMS></ICMS></imposto>';
-                $xmlElement = new Element;
-                $xmlElement->parse($xmlString);
-                $imposto = new Imposto;
-                $sut = new ReflectionMethod($imposto, 'validateTagElements');
-                $sutResponse = $sut->invoke($imposto, $xmlElement);
+                $sutResponse = $this->invokeValidation(
+                    Imposto::class,
+                    'validateTagElements',
+                    '<imposto><ICMS></ICMS></imposto>'
+                );
+
                 expect($sutResponse->isSuccess())->toBeTrue();
             });
 
             test('Should succeed if all tags is provided', function () {
-                $xmlString = '<imposto><vTotTrib/><ICMS/><ICMSUFDest/><IPI/><II/><PIS/><PISST/><COFINS/><COFINSST/><ISSQN/></imposto>';
-                $xmlElement = new Element;
-                $xmlElement->parse($xmlString);
-                $imposto = new Imposto;
-                $sut = new ReflectionMethod($imposto, 'validateTagElements');
-                $sutResponse = $sut->invoke($imposto, $xmlElement);
+                $sutResponse = $this->invokeValidation(
+                    Imposto::class,
+                    'validateTagElements',
+                    '<imposto><vTotTrib/><ICMS/><ICMSUFDest/><IPI/><II/><PIS/><PISST/><COFINS/><COFINSST/><ISSQN/></imposto>'
+                );
+
                 expect($sutResponse->isSuccess())->toBeTrue();
             });
 
             test('Should fail if ICMS tag isnt provided', function () {
-                $xmlString = '<imposto></imposto>';
-                $xmlElement = new Element;
-                $xmlElement->parse($xmlString);
-                $imposto = new Imposto;
-                $sut = new ReflectionMethod($imposto, 'validateTagElements');
-                $sutResponse = $sut->invoke($imposto, $xmlElement);
+                $sutResponse = $this->invokeValidation(
+                    Imposto::class,
+                    'validateTagElements',
+                    '<imposto></imposto>'
+                );
+
                 expect($sutResponse->isFailure())->toBeTrue();
             });
 
             test('Should fail if an unallowed tag is provided', function () {
-                $xmlString = '<imposto><unallowed></unallowed><ICMS></ICMS></imposto>';
-                $xmlElement = new Element;
-                $xmlElement->parse($xmlString);
-                $imposto = new Imposto;
-                $sut = new ReflectionMethod($imposto, 'validateTagElements');
-                $sutResponse = $sut->invoke($imposto, $xmlElement);
+                $sutResponse = $this->invokeValidation(
+                    Imposto::class,
+                    'validateTagElements',
+                    '<imposto><unallowed></unallowed><ICMS></ICMS></imposto>'
+                );
+
                 expect($sutResponse->isFailure())->toBeTrue();
             });
         });
 
         describe('validateTagValue', function () {
             test('Should fail if a value is provided', function () {
-                $xmlString = '<imposto>value</imposto>';
-                $xmlElement = new Element;
-                $xmlElement->parse($xmlString);
-                $imposto = new Imposto;
-                $sut = new ReflectionMethod($imposto, 'validateTagValue');
-                $sutResponse = $sut->invoke($imposto, $xmlElement);
+                $sutResponse = $this->invokeValidation(
+                    Imposto::class,
+                    'validateTagValue',
+                    '<imposto>value</imposto>'
+                );
+
                 expect($sutResponse->isFailure())->toBeTrue();
                 expect($sutResponse->getError())->toBeInstanceOf(ApiError::class);
             });

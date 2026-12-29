@@ -8,9 +8,9 @@ use BradiApi\Domain\Invoices\Templates\DFeElement;
 use BradiApi\Domain\Xml\ValueObjects\Element;
 
 describe('DetalhamentoItem', function () {
-    test('Should succeed if detalhamentoItem$detalhamentoItem is declared', function () {
-        $nameSpace = 'BradiApi\Domain\Invoices\NFe\v4_00';
-        $sut = $nameSpace . '\\DetalhamentoItem';
+    test('Should succeed if class is declared', function () {
+        $namespace = 'BradiApi\Domain\Invoices\NFe\v4_00';
+        $sut = $namespace . '\\DetalhamentoItem';
         expect(class_exists($sut))->toBeTrue();
     });
 
@@ -146,18 +146,18 @@ describe('DetalhamentoItem', function () {
                 expect($sutResponse->isSuccess())->toBeTrue();
             });
 
-            test('Should succeed if all attributes are provided', function () {
+            test('Should fail if infAdProd attribute is provided', function () {
                 $xmlString = '<det nItem="1" infAdProd="aValue"></det>';
                 $xmlElement = new Element;
                 $xmlElement->parse($xmlString);
                 $detalhamentoItem = new DetalhamentoItem;
                 $sut = new ReflectionMethod($detalhamentoItem, 'validateTagAttributes');
                 $sutResponse = $sut->invoke($detalhamentoItem, $xmlElement);
-                expect($sutResponse->isSuccess())->toBeTrue();
+                expect($sutResponse->isFailure())->toBeTrue();
             });
 
             test('Should fail if nItem attribute isn\'t provided', function () {
-                $xmlString = '<det infAdProd="aValue"></det>';
+                $xmlString = '<det></det>';
                 $xmlElement = new Element;
                 $xmlElement->parse($xmlString);
                 $detalhamentoItem = new DetalhamentoItem;
@@ -167,7 +167,7 @@ describe('DetalhamentoItem', function () {
             });
 
             test('Should fail if an unallowed attribute is provided', function () {
-                $xmlString = '<det nItem="1" infAdProd="aValue" unallowed="value"></det>';
+                $xmlString = '<det nItem="1" unallowed="value"></det>';
                 $xmlElement = new Element;
                 $xmlElement->parse($xmlString);
                 $detalhamentoItem = new DetalhamentoItem;
@@ -188,8 +188,18 @@ describe('DetalhamentoItem', function () {
                 expect($sutResponse->isSuccess())->toBeTrue();
             });
 
-            test('Should succeed if all tags is provided', function () {
+            test('Should succeed if all tags are provided', function () {
                 $xmlString = '<det nItem="1"><prod></prod><imposto></imposto><impostoDevol></impostoDevol></det>';
+                $xmlElement = new Element;
+                $xmlElement->parse($xmlString);
+                $targetClass = new DetalhamentoItem;
+                $sut = new ReflectionMethod($targetClass, 'validateTagElements');
+                $sutResponse = $sut->invoke($targetClass, $xmlElement);
+                expect($sutResponse->isSuccess())->toBeTrue();
+            });
+
+            test('Should succeed if optional infAdProd tag is provided', function () {
+                $xmlString = '<det nItem="1"><prod></prod><imposto></imposto><infAdProd>info</infAdProd></det>';
                 $xmlElement = new Element;
                 $xmlElement->parse($xmlString);
                 $targetClass = new DetalhamentoItem;
@@ -208,7 +218,7 @@ describe('DetalhamentoItem', function () {
                 expect($sutResponse->isFailure())->toBeTrue();
             });
 
-            test('Should fail if imposto tag are provided', function () {
+            test('Should fail if imposto tag is missing', function () {
                 $xmlString = '<det nItem="1"><prod></prod></det>';
                 $xmlElement = new Element;
                 $xmlElement->parse($xmlString);
