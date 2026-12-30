@@ -27,7 +27,7 @@ final class IcmsProduto extends DFeElement
     public const array CHILD_ELEMENTS_ON_SEQUENCE = ['ICMS00', 'ICMS10', 'ICMS20', 'ICMS30', 'ICMS40', 'ICMS51', 'ICMS60', 'ICMS70', 'ICMS90', 'ICMSPart', 'ICMSST', 'ICMSSN101', 'ICMSSN102', 'ICMSSN201', 'ICMSSN202', 'ICMSSN500', 'ICMSSN900'];
 
     public ?Icms00 $ICMS00;
-    // public ?Icms10 $ICMS10;
+    public ?Icms10 $ICMS10;
     // public ?Icms20 $ICMS20;
     // public ?Icms30 $ICMS30;
     // public ?Icms40 $ICMS40;

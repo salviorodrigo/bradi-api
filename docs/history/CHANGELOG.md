@@ -14,6 +14,27 @@ Guia de uso: consulte `docs/history/README.md`.
 
 ---
 
+## 2026-12-30
+
+### Added
+
+- Escopo: Domain/Invoices/NFe/v4_00, Tests
+- Descricao: Adicionada a classe `Icms10` com validacao estrutural de tags (`RequiredTagsValidator` e `AllowedTagsValidator`) e sequencia declarada em `CHILD_ELEMENTS_ON_SEQUENCE`. As propriedades de filhos foram mantidas comentadas para implementacao posterior dos Value Objects correspondentes.
+- Arquivos:
+  - `src/Domain/Invoices/NFe/v4_00/Icms10.php`
+  - `tests/Unit/Domain/Invoices/NFe/v4_00/Icms10Test.php`
+- Impacto: o grupo `ICMS10` passa a existir no dominio e pode validar a presenca/permitidos das tags esperadas, sem hidratar filhos tipados nesta etapa.
+- Evidencia: `./vendor/bin/pest tests/Unit/Domain/Invoices/NFe/v4_00/Icms10Test.php tests/Unit/Domain/Invoices/NFe/v4_00/IcmsProdutoTest.php` (PASS: skipped), `composer lint` (PASS) e `composer test` (PASS).
+
+### Changed
+
+- Escopo: Domain/Invoices/NFe/v4_00
+- Descricao: `IcmsProduto` passou a expor a propriedade publica opcional `ICMS10` tipada com `Icms10`.
+- Arquivos:
+  - `src/Domain/Invoices/NFe/v4_00/IcmsProduto.php`
+- Impacto: o parse/hidratacao de `ICMS` passa a reconhecer explicitamente o grupo `ICMS10` na estrutura do elemento.
+- Evidencia: `./vendor/bin/pest tests/Unit/Domain/Invoices/NFe/v4_00/Icms10Test.php tests/Unit/Domain/Invoices/NFe/v4_00/IcmsProdutoTest.php` (PASS: skipped), `composer lint` (PASS) e `composer test` (PASS).
+
 ## 2026-12-29
 
 ### Added
