@@ -35,6 +35,25 @@ Guia de uso: consulte `docs/history/README.md`.
 - Impacto: o parse/hidratacao de `ICMS` passa a reconhecer explicitamente o grupo `ICMS10` na estrutura do elemento.
 - Evidencia: `./vendor/bin/pest tests/Unit/Domain/Invoices/NFe/v4_00/Icms10Test.php tests/Unit/Domain/Invoices/NFe/v4_00/IcmsProdutoTest.php` (PASS: skipped), `composer lint` (PASS) e `composer test` (PASS).
 
+### Added
+
+- Escopo: Domain/Invoices/NFe/v4_00, Tests
+- Descricao: Adicionada a classe `Icms20` com validacao estrutural de tags (`RequiredTagsValidator` e `AllowedTagsValidator`) conforme obrigatoriedade de `orig`, `CST`, `modBC`, `pRedBC`, `vBC`, `pICMS` e `vICMS`, mantendo filhos como placeholders comentados nesta etapa.
+- Arquivos:
+  - `src/Domain/Invoices/NFe/v4_00/Icms20.php`
+  - `tests/Unit/Domain/Invoices/NFe/v4_00/Icms20Test.php`
+- Impacto: o grupo `ICMS20` passa a existir no dominio e valida presenca de tags obrigatorias, lista permitida e ausencia de texto/atributos no grupo.
+- Evidencia: `./vendor/bin/pest tests/Unit/Domain/Invoices/NFe/v4_00/Icms20Test.php tests/Unit/Domain/Invoices/NFe/v4_00/IcmsProdutoTest.php` (PASS: skipped), `composer lint` (PASS) e `composer test:ci` (PASS).
+
+### Changed
+
+- Escopo: Domain/Invoices/NFe/v4_00
+- Descricao: `IcmsProduto` passou a expor a propriedade publica opcional `ICMS20` tipada com `Icms20`.
+- Arquivos:
+  - `src/Domain/Invoices/NFe/v4_00/IcmsProduto.php`
+- Impacto: o parse/hidratacao de `ICMS` passa a reconhecer explicitamente o grupo `ICMS20` na estrutura do elemento.
+- Evidencia: `./vendor/bin/pest tests/Unit/Domain/Invoices/NFe/v4_00/Icms20Test.php tests/Unit/Domain/Invoices/NFe/v4_00/IcmsProdutoTest.php` (PASS: skipped), `composer lint` (PASS) e `composer test:ci` (PASS).
+
 ## 2026-12-29
 
 ### Added

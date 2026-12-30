@@ -28,7 +28,7 @@ final class IcmsProduto extends DFeElement
 
     public ?Icms00 $ICMS00;
     public ?Icms10 $ICMS10;
-    // public ?Icms20 $ICMS20;
+    public ?Icms20 $ICMS20;
     // public ?Icms30 $ICMS30;
     // public ?Icms40 $ICMS40;
     // public ?Icms51 $ICMS51;
